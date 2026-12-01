@@ -323,8 +323,9 @@ elif escolha == "📋 Ordens de Serviço (OS)":
     if lista_os:
         for os_item in lista_os:
             c1, c2, c3 = st.columns([3, 1, 1])
-            cliente_info = os_item.get("clientes") or {}
-            nome_cli = cliente_info.get("nome", "Cliente") if isinstance(cliente_info, dict) else "Cliente"
+            mapa_nomes = {str(c.get("id")).strip(): c.get("nome", "Cliente") for c in db.listar_clientes(oficina_id)}
+            id_vinc = os_item.get("moto_id") if os_item.get("moto_id") is not None else os_item.get("cliente_id")
+            nome_cli = mapa_nomes.get(str(id_vinc).strip(), "Cliente")
             c1.write(f"**{nome_cli}** — {os_item.get('descricao_problema', '')}")
             c2.write(f"Status: **{os_item.get('status', 'Pendente')}**")
             if os_item.get("status") != "Concluído":
