@@ -3,3 +3,5 @@ pandas
 requests
 reportlab
 bcrypt
+fpdf2
+fpdf2

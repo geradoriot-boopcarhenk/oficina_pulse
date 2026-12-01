@@ -1,5 +1,41 @@
 # app.py - Versao Enterprise SaaS Motos com Painel Mestre e Cobrancas
 import streamlit as st
+from fpdf import FPDF
+
+def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id):
+    pdf = FPDF()
+    pdf.add_page()
+    
+    # Cabeçalho
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.cell(0, 10, str(nome_oficina).upper().encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    pdf.set_font("Helvetica", "", 11)
+    pdf.cell(0, 8, f"COMPROVANTE DE ORDEM DE SERVICO #{os_id}".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    pdf.ln(5)
+    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+    pdf.ln(8)
+    
+    # Dados do Atendimento
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, "Dados do Cliente / Veiculo:".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.cell(0, 8, f"Cliente: {nome_cliente}".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.cell(0, 8, f"Status: {status}".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.ln(5)
+    
+    # Descrição e Valores
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, "Descricao dos Servicos e Pecas:".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.multi_cell(0, 8, str(descricao).encode("latin-1", "replace").decode("latin-1"))
+    pdf.ln(15)
+    
+    # Assinatura
+    pdf.line(50, pdf.get_y(), 160, pdf.get_y())
+    pdf.cell(0, 8, "Assinatura do Responsavel".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    
+    return bytes(pdf.output())
+
 st.markdown("""
 <style>
 .stApp {
@@ -295,6 +331,20 @@ elif escolha == "📋 Ordens de Serviço (OS)":
                 if c3.button("✅ Concluir", key=f"conc_{os_item['id']}"):
                     db.atualizar_status_os(os_item["id"], "Concluído", oficina_id)
                     st.rerun()
+            pdf_bytes = gerar_pdf_os(
+                nome_oficina_ativa,
+                nome_cli,
+                os_item.get("descricao_problema", ""),
+                os_item.get("status", "Pendente"),
+                os_item.get("id", "")
+            )
+            c3.download_button(
+                label="📄 Baixar PDF",
+                data=pdf_bytes,
+                file_name=f"OS_{os_item.get('id', 'recibo')}.pdf",
+                mime="application/pdf",
+                key=f"pdf_{os_item['id']}"
+            )
     else:
         st.info("Nenhuma Ordem de Serviço registrada ainda.")
 
