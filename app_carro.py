@@ -448,6 +448,41 @@ elif escolha == "Estoque de Peças":
             db.cadastrar_peca_estoque(oficina_id, n_p, qtd, c_u, v_u)
             st.success(f"📦 {n_p} adicionada!")
             st.rerun()
+
+    st.write("---")
+    st.markdown("### 📦 Peças em Estoque")
+    pecas_salvas = db.listar_pecas_estoque(oficina_id)
+    if pecas_salvas:
+        df_est = pd.DataFrame(pecas_salvas)
+        col_nome = "nome_peca" if "nome_peca" in df_est.columns else "nome_peça"
+        col_qtd = "quantidade_atual" if "quantidade_atual" in df_est.columns else "quantidade"
+        df_vis = df_est[[col_nome, col_qtd, "preco_custo", "preco_venda"]].copy()
+        df_vis.columns = ["Peça", "Qtd Atual", "Custo (R$)", "Venda (R$)"]
+        st.dataframe(df_vis, use_container_width=True, hide_index=True)
+
+        with st.expander("✏️ Atualizar Preços do Fornecedor / Repor Estoque"):
+            mapa_pecas = {
+                f"{p.get(col_nome)} (Atual: {p.get(col_qtd)} un | Venda: R$ {float(p.get('preco_venda', 0)):.2f})": p
+                for p in pecas_salvas
+            }
+            peca_sel_label = st.selectbox("Selecione a Peça para Editar", list(mapa_pecas.keys()), key="sel_ed_peca_carro")
+            p_obj = mapa_pecas[peca_sel_label]
+            
+            with st.form("form_editar_peca_carro"):
+                c_ed1, c_ed2, c_ed3 = st.columns(3)
+                ed_qtd = c_ed1.number_input("Nova Qtd em Estoque", min_value=0, value=int(p_obj.get(col_qtd) or 0), step=1)
+                ed_custo = c_ed2.number_input("Novo Preço de Custo (R$)", min_value=0.0, value=float(p_obj.get("preco_custo") or 0.0), format="%.2f")
+                ed_venda = c_ed3.number_input("Novo Preço de Venda (R$)", min_value=0.0, value=float(p_obj.get("preco_venda") or 0.0), format="%.2f")
+                
+                if st.form_submit_button("💾 Salvar Novos Valores"):
+                    if db.atualizar_peca_estoque(p_obj["id"], ed_qtd, ed_custo, ed_venda):
+                        st.success(f"✅ Valores de '{p_obj.get(col_nome)}' atualizados com sucesso!")
+                        st.rerun()
+                    else:
+                        st.error("❌ Erro ao atualizar a peça no banco de dados.")
+    else:
+        st.info("Nenhuma peça cadastrada no estoque ainda.")
+
     st.markdown("#### 📋 Almoxarifado de Peças Ativo")
     pecas = db.listar_pecas_estoque(oficina_id)
     if pecas:
