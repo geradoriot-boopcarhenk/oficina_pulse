@@ -174,3 +174,20 @@ def obter_totais_financeiros():
             if match:
                 total += float(match.group(1))
     return total
+
+def atualizar_peca_estoque(peca_id, nova_qtd, novo_custo, novo_venda):
+    url = f"{SUPABASE_URL}/rest/v1/estoque_pecas?id=eq.{peca_id}"
+    dados = {
+        "quantidade_atual": int(nova_qtd),
+        "preco_custo": float(novo_custo),
+        "preco_venda": float(novo_venda)
+    }
+    res = requests.patch(url, headers=HEADERS, json=dados)
+    if res.status_code not in (200, 204):
+        res_alt = requests.patch(url, headers=HEADERS, json={
+            "quantidade": int(nova_qtd),
+            "preco_custo": float(novo_custo),
+            "preco_venda": float(novo_venda)
+        })
+        return res_alt.status_code in (200, 204)
+    return True
