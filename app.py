@@ -479,6 +479,8 @@ elif escolha == "📋 Ordens de Serviço (OS)":
             c1, c2, c3 = st.columns([3, 1, 1])
             mapa_nomes = {str(c.get("id")).strip(): c.get("nome", "Cliente") for c in db.listar_clientes(oficina_id)}
             id_vinc = os_item.get("moto_id") if os_item.get("moto_id") is not None else os_item.get("cliente_id")
+            mapa_clientes = {str(c.get("id")).strip(): c for c in db.listar_clientes(oficina_id)}
+            estoque_atual = db.listar_pecas_estoque(oficina_id)
             cli_obj = mapa_clientes.get(str(id_vinc).strip(), {})
             nome_cli = cli_obj.get("nome", "Cliente")
             data_os_fmt = formatar_data_br(os_item.get("created_at"))
