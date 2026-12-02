@@ -1,28 +1,52 @@
 # app_carro.py - Versao Enterprise SaaS com Painel Mestre e Cobrancas
 import streamlit as st
 import io
+import os as os_mod
 import re as regex_mod
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from PIL import Image
 from fpdf import FPDF
 
 def formatar_data_br(data_iso):
+    fuso_br = timezone(timedelta(hours=-3))
     if not data_iso:
-        return datetime.now().strftime("%d/%m/%Y %H:%M")
+        return datetime.now(fuso_br).strftime("%d/%m/%Y às %H:%M")
     try:
         dt = datetime.fromisoformat(str(data_iso).replace("Z", "+00:00"))
-        return dt.strftime("%d/%m/%Y %H:%M")
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(fuso_br).strftime("%d/%m/%Y às %H:%M")
     except Exception:
         return str(data_iso)[:16]
 
-def limpar_txt_pdf(texto):
-    return str(texto).encode("latin-1", "replace").decode("latin-1")
+def configurar_fonte_utf8(pdf):
+    caminhos_reg = [
+        "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans.ttf"
+    ]
+    caminhos_bold = [
+        "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
+    ]
+    reg = next((c for c in caminhos_reg if os_mod.path.exists(c)), None)
+    bold = next((c for c in caminhos_bold if os_mod.path.exists(c)), None)
+    if reg and bold:
+        pdf.add_font("CustomUTF8", "", reg)
+        pdf.add_font("CustomUTF8", "B", bold)
+        return "CustomUTF8", True
+    return "Helvetica", False
 
-def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="", logo_b64=None):
+def fmt_txt(texto, utf8_ok):
+    s = str(texto)
+    return s if utf8_ok else s.encode("latin-1", "replace").decode("latin-1")
+
+def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="", logo_b64=None, tel_cliente="", cpf_cliente="", pecas_estoque=None, dados_oficina=None):
     pdf = FPDF()
     pdf.add_page()
+    fonte, utf8_ok = configurar_fonte_utf8(pdf)
     
-    # 1. Logo cheia e nitida no cabecalho superior
     if logo_b64:
         try:
             img_bytes = base64.b64decode(logo_b64)
@@ -30,84 +54,134 @@ def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="
             buf = io.BytesIO()
             img.save(buf, format="PNG")
             buf.seek(0)
-            pdf.image(buf, x=77.5, y=10, w=55)
-            pdf.ln(48)
+            pdf.image(buf, x=80, y=10, w=50)
+            pdf.ln(44)
         except Exception:
-            pdf.ln(5)
+            pdf.ln(4)
 
-    # 2. Titulo da Oficina e Numero da OS
-    pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 8, limpar_txt_pdf(str(nome_oficina).upper()), ln=True, align="C")
-    pdf.set_font("Helvetica", "B", 11)
+    info_ofi = dados_oficina or {}
+    cnpj_ofi = info_ofi.get("cnpj") or "CNPJ: Não informado"
+    tel_ofi = info_ofi.get("telefone") or "WhatsApp: (85) 99999-9999"
+    end_ofi = info_ofi.get("endereco") or "Fortaleza - CE"
+
+    pdf.set_font(fonte, "B", 15)
+    pdf.cell(0, 7, fmt_txt(str(nome_oficina).upper(), utf8_ok), ln=True, align="C")
+    pdf.set_font(fonte, "", 9)
+    pdf.set_text_color(90, 90, 90)
+    pdf.cell(0, 5, fmt_txt(f"{cnpj_ofi}  |  {tel_ofi}  |  {end_ofi}", utf8_ok), ln=True, align="C")
+    pdf.ln(2)
+    
+    num_fmt = f"#{int(os_id):04d}" if str(os_id).isdigit() else f"#{str(os_id)[:8].upper()}"
+    pdf.set_font(fonte, "B", 11)
+    pdf.set_text_color(20, 20, 20)
+    pdf.cell(0, 6, fmt_txt(f"ORDEM DE SERVIÇO {num_fmt}", utf8_ok), ln=True, align="C")
+    pdf.set_font(fonte, "", 9)
     pdf.set_text_color(80, 80, 80)
-    pdf.cell(0, 6, limpar_txt_pdf(f"ORDEM DE SERVICO #{int(os_id):04d}" if str(os_id).isdigit() else f"ORDEM DE SERVICO #{str(os_id)[:8].upper()}"), ln=True, align="C")
-    pdf.set_font("Helvetica", "", 10)
-    pdf.cell(0, 6, limpar_txt_pdf(f"Emitida em: {data_os}  |  Status: {status}"), ln=True, align="C")
+    pdf.cell(0, 5, fmt_txt(f"Emitida em: {data_os}   •   Status: {status}", utf8_ok), ln=True, align="C")
     pdf.set_text_color(0, 0, 0)
-    pdf.ln(4)
+    pdf.ln(3)
     pdf.set_draw_color(180, 180, 180)
     pdf.line(15, pdf.get_y(), 195, pdf.get_y())
-    pdf.ln(6)
+    pdf.ln(5)
     
-    # 3. Bloco de Dados do Cliente / Veiculo
-    pdf.set_fill_color(242, 244, 247)
-    pdf.set_font("Helvetica", "B", 11)
-    pdf.cell(0, 8, limpar_txt_pdf("  DADOS DO CLIENTE E VEICULO"), ln=True, fill=True)
-    pdf.set_font("Helvetica", "", 11)
+    pdf.set_fill_color(240, 243, 248)
+    pdf.set_font(fonte, "B", 10)
+    pdf.cell(0, 7, fmt_txt("  DADOS DO CLIENTE E VEÍCULO", utf8_ok), ln=True, fill=True)
     pdf.ln(2)
-    pdf.cell(0, 7, limpar_txt_pdf(f"  Cliente / Veiculo: {nome_cliente}"), ln=True)
+    
+    pdf.set_font(fonte, "B", 9.5)
+    pdf.cell(38, 6, fmt_txt("  Cliente / Veículo:", utf8_ok), ln=False)
+    pdf.set_font(fonte, "", 9.5)
+    pdf.cell(0, 6, fmt_txt(nome_cliente, utf8_ok), ln=True)
+    
+    pdf.set_font(fonte, "B", 9.5)
+    pdf.cell(38, 6, fmt_txt("  CPF:", utf8_ok), ln=False)
+    pdf.set_font(fonte, "", 9.5)
+    pdf.cell(65, 6, fmt_txt(cpf_cliente or "Não informado", utf8_ok), ln=False)
+    pdf.set_font(fonte, "B", 9.5)
+    pdf.cell(25, 6, fmt_txt("WhatsApp:", utf8_ok), ln=False)
+    pdf.set_font(fonte, "", 9.5)
+    pdf.cell(0, 6, fmt_txt(tel_cliente or "Não informado", utf8_ok), ln=True)
     pdf.ln(4)
     
-    # 4. Separa Servico, Peca e Valor Total da descricao bruta
     desc_raw = str(descricao)
     servico_txt = desc_raw
-    peca_txt = "Nenhuma peca avulsa registrada"
+    peca_txt = "Nenhuma peça utilizada"
+    valor_total_num = 0.0
     valor_txt = "A combinar"
     
-    m_val = regex_mod.search(r"\|\s*(?:Mão de Obra|Valor Total|Total).*?:\s*(R\$\s*[\d.,]+)", desc_raw, regex_mod.IGNORECASE)
+    m_val = regex_mod.search(r"\|\s*(?:Mão de Obra|Valor Total|Total).*?:\s*R\$\s*([\d.,]+)", desc_raw, regex_mod.IGNORECASE)
     if m_val:
-        valor_txt = m_val.group(1)
+        val_str = m_val.group(1).replace(",", ".")
+        try:
+            valor_total_num = float(val_str)
+            valor_txt = f"R$ {valor_total_num:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        except Exception:
+            valor_txt = f"R$ {m_val.group(1)}"
         desc_sem_val = desc_raw[:m_val.start()].strip()
     else:
         desc_sem_val = desc_raw.strip()
         
+    subtotal_pecas = 0.0
     if "+ Peça:" in desc_sem_val:
         partes = desc_sem_val.split("+ Peça:", 1)
         servico_txt = partes[0].strip()
         peca_txt = partes[1].strip()
+        if pecas_estoque:
+            m_peca = regex_mod.match(r"(.+?)\s*\(x(\d+)\)", peca_txt)
+            if m_peca:
+                nome_p_busca = m_peca.group(1).strip().lower()
+                qtd_p_usada = int(m_peca.group(2))
+                for item_est in pecas_estoque:
+                    n_est = str(item_est.get("nome_peca") or item_est.get("nome_peça") or "").strip().lower()
+                    if n_est == nome_p_busca:
+                        subtotal_pecas = float(item_est.get("preco_venda") or 0.0) * qtd_p_usada
+                        break
     else:
         servico_txt = desc_sem_val
 
-    # 5. Tabela Organizada de Servicos e Pecas
-    pdf.set_font("Helvetica", "B", 11)
-    pdf.cell(0, 8, limpar_txt_pdf("  DETALHAMENTO DO ATENDIMENTO"), ln=True, fill=True)
+    subtotal_mao_obra = max(0.0, valor_total_num - subtotal_pecas)
+
+    pdf.set_font(fonte, "B", 10)
+    pdf.cell(0, 7, fmt_txt("  DETALHAMENTO DOS SERVIÇOS E PEÇAS", utf8_ok), ln=True, fill=True)
+    pdf.ln(2)
+    
+    pdf.set_fill_color(248, 249, 250)
+    pdf.set_font(fonte, "B", 9)
+    pdf.cell(140, 7, fmt_txt("  Descrição do Item", utf8_ok), border="B", fill=True)
+    pdf.cell(0, 7, fmt_txt("Subtotal  ", utf8_ok), border="B", ln=True, align="R", fill=True)
+    
+    pdf.set_font(fonte, "", 9.5)
+    mao_obra_fmt = f"R$ {subtotal_mao_obra:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if valor_total_num > 0 else "-"
+    pdf.cell(140, 7, fmt_txt(f"  Serviço: {servico_txt.capitalize()}", utf8_ok), border="B")
+    pdf.cell(0, 7, fmt_txt(f"{mao_obra_fmt}  ", utf8_ok), border="B", ln=True, align="R")
+    
+    pecas_fmt = f"R$ {subtotal_pecas:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if subtotal_pecas > 0 else "R$ 0,00"
+    pdf.cell(140, 7, fmt_txt(f"  Peças: {peca_txt}", utf8_ok), border="B")
+    pdf.cell(0, 7, fmt_txt(f"{pecas_fmt}  ", utf8_ok), border="B", ln=True, align="R")
     pdf.ln(3)
     
-    pdf.set_font("Helvetica", "B", 10)
-    pdf.cell(45, 7, limpar_txt_pdf("  Servico Executado:"), ln=False)
-    pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(0, 7, limpar_txt_pdf(servico_txt.capitalize()))
-    pdf.ln(1)
+    pdf.set_fill_color(228, 235, 245)
+    pdf.set_font(fonte, "B", 11)
+    pdf.cell(0, 9, fmt_txt(f"VALOR TOTAL DA OS: {valor_txt}  ", utf8_ok), ln=True, align="R", fill=True)
+    pdf.ln(6)
     
-    pdf.set_font("Helvetica", "B", 10)
-    pdf.cell(45, 7, limpar_txt_pdf("  Pecas Utilizadas:"), ln=False)
-    pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(0, 7, limpar_txt_pdf(peca_txt))
-    pdf.ln(4)
+    pdf.set_fill_color(248, 249, 250)
+    pdf.set_font(fonte, "B", 8.5)
+    pdf.cell(0, 6, fmt_txt("  TERMO DE GARANTIA", utf8_ok), ln=True, fill=True)
+    pdf.set_font(fonte, "", 8)
+    pdf.set_text_color(70, 70, 70)
+    termo = "Garantia legal de 90 (noventa) dias sobre os serviços executados e peças novas fornecidas pela oficina, contados a partir da data de entrega do veículo, conforme Art. 26 do Código de Defesa do Consumidor. A garantia não cobre mau uso, desgaste natural ou intervenção de terceiros."
+    pdf.multi_cell(0, 4.5, fmt_txt(termo, utf8_ok))
+    pdf.set_text_color(0, 0, 0)
+    pdf.ln(14)
     
-    # Destaque do Valor Total
-    pdf.set_fill_color(230, 236, 245)
-    pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 10, limpar_txt_pdf(f"  VALOR TOTAL: {valor_txt}   "), ln=True, align="R", fill=True)
-    pdf.ln(18)
-    
-    # 6. Assinaturas
     y_ass = pdf.get_y()
     pdf.line(25, y_ass, 95, y_ass)
     pdf.line(115, y_ass, 185, y_ass)
-    pdf.set_font("Helvetica", "", 9)
-    pdf.cell(95, 6, limpar_txt_pdf("Assinatura da Oficina"), ln=False, align="C")
-    pdf.cell(95, 6, limpar_txt_pdf("Assinatura do Cliente"), ln=True, align="C")
+    pdf.set_font(fonte, "", 8.5)
+    pdf.cell(95, 5, fmt_txt(f"Responsável - {nome_oficina}", utf8_ok), ln=False, align="C")
+    pdf.cell(95, 5, fmt_txt("Assinatura do Cliente", utf8_ok), ln=True, align="C")
     
     return bytes(pdf.output())
 
@@ -419,13 +493,15 @@ elif escolha == "📋 Ordens de Serviço (OS)":
         lista_os_exibir = list(reversed(lista_os_ord))
 
         clientes_atualizados = db.listar_clientes(oficina_id)
-        mapa_nomes = {str(c.get("id")).strip(): c.get("nome", "Cliente") for c in clientes_atualizados}
+        mapa_clientes = {str(c.get("id")).strip(): c for c in clientes_atualizados}
+        estoque_atual = db.listar_pecas_estoque(oficina_id)
         
         for os_item in lista_os_exibir:
             num_os_fmt = f"{os_item['num_seq']:04d}"
             c1, c2, c3 = st.columns((3, 1, 1))
             id_vinc = os_item.get("carro_id") or os_item.get("veiculo_id") or os_item.get("cliente_id") or os_item.get("moto_id")
-            nome_cli = mapa_nomes.get(str(id_vinc).strip(), "Cliente")
+            cli_obj = mapa_clientes.get(str(id_vinc).strip(), {})
+            nome_cli = cli_obj.get("nome", "Cliente")
             data_os_fmt = formatar_data_br(os_item.get("created_at"))
             
             c1.write(f"**OS #{num_os_fmt} | {nome_cli}** — {os_item.get('descricao_problema', '')}\n📅 *Emitida em: {data_os_fmt}*")
@@ -443,7 +519,11 @@ elif escolha == "📋 Ordens de Serviço (OS)":
                 os_item.get("status", "Pendente"),
                 os_item.get("num_seq", os_item.get("id", "")),
                 data_os=data_os_fmt,
-                logo_b64=logo_data
+                logo_b64=logo_data,
+                tel_cliente=cli_obj.get("telefone", ""),
+                cpf_cliente=cli_obj.get("cpf", ""),
+                pecas_estoque=estoque_atual,
+                dados_oficina=oficina_dados if "oficina_dados" in locals() else {}
             )
             c3.download_button(
                 label="📄 Baixar PDF",
