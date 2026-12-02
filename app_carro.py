@@ -1,6 +1,7 @@
 # app_carro.py - Versao Enterprise SaaS com Painel Mestre e Cobrancas
 import streamlit as st
 import io
+import re as regex_mod
 from datetime import datetime
 from PIL import Image
 from fpdf import FPDF
@@ -14,56 +15,99 @@ def formatar_data_br(data_iso):
     except Exception:
         return str(data_iso)[:16]
 
+def limpar_txt_pdf(texto):
+    return str(texto).encode("latin-1", "replace").decode("latin-1")
+
 def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="", logo_b64=None):
     pdf = FPDF()
     pdf.add_page()
     
-    # Marca d'agua centralizada no fundo do PDF
+    # 1. Logo cheia e nitida no cabecalho superior
     if logo_b64:
         try:
             img_bytes = base64.b64decode(logo_b64)
-            img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
-            fundo_branco = Image.new("RGBA", img.size, (255, 255, 255, 255))
-            alpha = img.split()[3].point(lambda p: int(p * 0.14))
-            img.putalpha(alpha)
-            marca_agua = Image.alpha_composite(fundo_branco, img).convert("RGB")
-            
+            img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
             buf = io.BytesIO()
-            marca_agua.save(buf, format="PNG")
+            img.save(buf, format="PNG")
             buf.seek(0)
-            pdf.image(buf, x=45, y=80, w=120)
+            pdf.image(buf, x=77.5, y=10, w=55)
+            pdf.ln(48)
         except Exception:
-            pass
+            pdf.ln(5)
 
-    # Cabecalho
+    # 2. Titulo da Oficina e Numero da OS
     pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 10, str(nome_oficina).upper().encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
-    pdf.set_font("Helvetica", "", 11)
-    pdf.cell(0, 7, f"COMPROVANTE DE ORDEM DE SERVICO #{str(os_id)[:8]}".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
-    pdf.cell(0, 7, f"Data de Emissao: {data_os}".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
-    pdf.ln(5)
-    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
-    pdf.ln(8)
+    pdf.cell(0, 8, limpar_txt_pdf(str(nome_oficina).upper()), ln=True, align="C")
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.set_text_color(80, 80, 80)
+    pdf.cell(0, 6, limpar_txt_pdf(f"ORDEM DE SERVICO #{str(os_id)[:8].upper()}"), ln=True, align="C")
+    pdf.set_font("Helvetica", "", 10)
+    pdf.cell(0, 6, limpar_txt_pdf(f"Emitida em: {data_os}  |  Status: {status}"), ln=True, align="C")
+    pdf.set_text_color(0, 0, 0)
+    pdf.ln(4)
+    pdf.set_draw_color(180, 180, 180)
+    pdf.line(15, pdf.get_y(), 195, pdf.get_y())
+    pdf.ln(6)
     
-    # Dados do Atendimento
-    pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "Dados do Cliente / Veiculo:".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    # 3. Bloco de Dados do Cliente / Veiculo
+    pdf.set_fill_color(242, 244, 247)
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.cell(0, 8, limpar_txt_pdf("  DADOS DO CLIENTE E VEICULO"), ln=True, fill=True)
     pdf.set_font("Helvetica", "", 11)
-    pdf.cell(0, 8, f"Cliente: {nome_cliente}".encode("latin-1", "replace").decode("latin-1"), ln=True)
-    pdf.cell(0, 8, f"Data: {data_os}".encode("latin-1", "replace").decode("latin-1"), ln=True)
-    pdf.cell(0, 8, f"Status: {status}".encode("latin-1", "replace").decode("latin-1"), ln=True)
-    pdf.ln(5)
+    pdf.ln(2)
+    pdf.cell(0, 7, limpar_txt_pdf(f"  Cliente / Veiculo: {nome_cliente}"), ln=True)
+    pdf.ln(4)
     
-    # Descricao e Valores
+    # 4. Separa Servico, Peca e Valor Total da descricao bruta
+    desc_raw = str(descricao)
+    servico_txt = desc_raw
+    peca_txt = "Nenhuma peca avulsa registrada"
+    valor_txt = "A combinar"
+    
+    m_val = regex_mod.search(r"\|\s*(?:Mão de Obra|Valor Total|Total).*?:\s*(R\$\s*[\d.,]+)", desc_raw, regex_mod.IGNORECASE)
+    if m_val:
+        valor_txt = m_val.group(1)
+        desc_sem_val = desc_raw[:m_val.start()].strip()
+    else:
+        desc_sem_val = desc_raw.strip()
+        
+    if "+ Peça:" in desc_sem_val:
+        partes = desc_sem_val.split("+ Peça:", 1)
+        servico_txt = partes[0].strip()
+        peca_txt = partes[1].strip()
+    else:
+        servico_txt = desc_sem_val
+
+    # 5. Tabela Organizada de Servicos e Pecas
+    pdf.set_font("Helvetica", "B", 11)
+    pdf.cell(0, 8, limpar_txt_pdf("  DETALHAMENTO DO ATENDIMENTO"), ln=True, fill=True)
+    pdf.ln(3)
+    
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.cell(45, 7, limpar_txt_pdf("  Servico Executado:"), ln=False)
+    pdf.set_font("Helvetica", "", 10)
+    pdf.multi_cell(0, 7, limpar_txt_pdf(servico_txt.capitalize()))
+    pdf.ln(1)
+    
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.cell(45, 7, limpar_txt_pdf("  Pecas Utilizadas:"), ln=False)
+    pdf.set_font("Helvetica", "", 10)
+    pdf.multi_cell(0, 7, limpar_txt_pdf(peca_txt))
+    pdf.ln(4)
+    
+    # Destaque do Valor Total
+    pdf.set_fill_color(230, 236, 245)
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "Descricao dos Servicos e Pecas:".encode("latin-1", "replace").decode("latin-1"), ln=True)
-    pdf.set_font("Helvetica", "", 11)
-    pdf.multi_cell(0, 8, str(descricao).encode("latin-1", "replace").decode("latin-1"))
+    pdf.cell(0, 10, limpar_txt_pdf(f"  VALOR TOTAL: {valor_txt}   "), ln=True, align="R", fill=True)
     pdf.ln(18)
     
-    # Assinatura
-    pdf.line(50, pdf.get_y(), 160, pdf.get_y())
-    pdf.cell(0, 8, "Assinatura do Responsavel".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    # 6. Assinaturas
+    y_ass = pdf.get_y()
+    pdf.line(25, y_ass, 95, y_ass)
+    pdf.line(115, y_ass, 185, y_ass)
+    pdf.set_font("Helvetica", "", 9)
+    pdf.cell(95, 6, limpar_txt_pdf("Assinatura da Oficina"), ln=False, align="C")
+    pdf.cell(95, 6, limpar_txt_pdf("Assinatura do Cliente"), ln=True, align="C")
     
     return bytes(pdf.output())
 
