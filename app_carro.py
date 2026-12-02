@@ -40,7 +40,7 @@ def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="
     pdf.cell(0, 8, limpar_txt_pdf(str(nome_oficina).upper()), ln=True, align="C")
     pdf.set_font("Helvetica", "B", 11)
     pdf.set_text_color(80, 80, 80)
-    pdf.cell(0, 6, limpar_txt_pdf(f"ORDEM DE SERVICO #{str(os_id)[:8].upper()}"), ln=True, align="C")
+    pdf.cell(0, 6, limpar_txt_pdf(f"ORDEM DE SERVICO #{int(os_id):04d}" if str(os_id).isdigit() else f"ORDEM DE SERVICO #{str(os_id)[:8].upper()}"), ln=True, align="C")
     pdf.set_font("Helvetica", "", 10)
     pdf.cell(0, 6, limpar_txt_pdf(f"Emitida em: {data_os}  |  Status: {status}"), ln=True, align="C")
     pdf.set_text_color(0, 0, 0)
@@ -379,6 +379,81 @@ elif escolha == "📋 Ordens de Serviço (OS)":
     else:
         with st.form("form_os", clear_on_submit=True):
             dict_clientes = {c['nome']: c['id'] for c in lista_c}
+            cliente_selecionado = st.selectbox("Selecione o Cliente / Veículo", list(dict_clientes.keys()))
+            descricao_problema = st.text_area("Descrição do Serviço")
+            
+            pecas_disp = db.listar_pecas_estoque(oficina_id)
+            opcoes_pecas = {"Nenhuma peça utilizada": None}
+            for p_item in pecas_disp:
+                nome_p = p_item.get("nome_peca") or p_item.get("nome_peça") or "Peça"
+                qtd_p = p_item.get("quantidade") if "quantidade" in p_item else p_item.get("quantidade_atual", 0)
+                preco_v = float(p_item.get("preco_venda") or 0.0)
+                if int(qtd_p) > 0:
+                    opcoes_pecas[f"{nome_p} (Estoque: {qtd_p} | R$ {preco_v:.2f})"] = (nome_p, preco_v, int(qtd_p))
+            
+            col_p1, col_p2 = st.columns((3, 1))
+            peca_esc = col_p1.selectbox("Adicionar Peça do Estoque (Opcional)", list(opcoes_pecas.keys()))
+            qtd_esc = col_p2.number_input("Qtd", min_value=1, value=1, step=1)
+            
+            valor_mao_de_obra = st.number_input("Valor Mão de Obra (R$)", min_value=0.0, value=100.0)
+            if st.form_submit_button("Gerar Nova OS"):
+                if descricao_problema:
+                    desc_final = descricao_problema.strip()
+                    valor_total = float(valor_mao_de_obra)
+                    if opcoes_pecas[peca_esc] is not None:
+                        nome_p, preco_v, qtd_max = opcoes_pecas[peca_esc]
+                        qtd_usar = min(int(qtd_esc), qtd_max)
+                        desc_final += f" + Peça: {nome_p} (x{qtd_usar})"
+                        valor_total += (preco_v * qtd_usar)
+                    if db.criar_ordem_servico(dict_clientes[cliente_selecionado], desc_final, valor_total):
+                        st.success(f"✅ OS Registrada! Valor Total: R$ {valor_total:.2f}")
+                        st.rerun()
+
+    st.write("---")
+    st.markdown("### 🔧 Ordens de Serviço Registradas")
+    lista_os = db.listar_ordens_servico()
+    if lista_os:
+        lista_os_ord = sorted(lista_os, key=lambda x: str(x.get("created_at") or ""))
+        for idx, item in enumerate(lista_os_ord, start=1):
+            item["num_seq"] = idx
+        lista_os_exibir = list(reversed(lista_os_ord))
+
+        clientes_atualizados = db.listar_clientes(oficina_id)
+        mapa_nomes = {str(c.get("id")).strip(): c.get("nome", "Cliente") for c in clientes_atualizados}
+        
+        for os_item in lista_os_exibir:
+            num_os_fmt = f"{os_item['num_seq']:04d}"
+            c1, c2, c3 = st.columns((3, 1, 1))
+            id_vinc = os_item.get("carro_id") or os_item.get("veiculo_id") or os_item.get("cliente_id") or os_item.get("moto_id")
+            nome_cli = mapa_nomes.get(str(id_vinc).strip(), "Cliente")
+            data_os_fmt = formatar_data_br(os_item.get("created_at"))
+            
+            c1.write(f"**OS #{num_os_fmt} | {nome_cli}** — {os_item.get('descricao_problema', '')}\n📅 *Emitida em: {data_os_fmt}*")
+            c2.write(f"Status: **{os_item.get('status', 'Pendente')}**")
+            
+            if os_item.get("status") != "Concluído":
+                if c3.button("✅ Concluir", key=f"conc_car_{os_item['id']}"):
+                    db.atualizar_status_os(os_item["id"], "Concluído", oficina_id)
+                    st.rerun()
+            
+            pdf_bytes = gerar_pdf_os(
+                nome_oficina_ativa,
+                nome_cli,
+                os_item.get("descricao_problema", ""),
+                os_item.get("status", "Pendente"),
+                os_item.get("num_seq", os_item.get("id", "")),
+                data_os=data_os_fmt,
+                logo_b64=logo_data
+            )
+            c3.download_button(
+                label="📄 Baixar PDF",
+                data=pdf_bytes,
+                file_name=f"OS_{num_os_fmt}.pdf",
+                mime="application/pdf",
+                key=f"pdf_car_{os_item['id']}"
+            )
+    else:
+        st.info("Nenhuma Ordem de Serviço registrada ainda.")
 
 elif escolha == "📜 Histórico de Clientes":
     st.markdown("### 📜 Histórico de Serviços por Cliente / Veículo")
