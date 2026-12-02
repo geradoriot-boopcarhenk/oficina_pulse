@@ -47,17 +47,37 @@ def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="
     pdf.add_page()
     fonte, utf8_ok = configurar_fonte_utf8(pdf)
     
+    # 1. Logomarca como marca d'agua em pagina inteira (A4: 210x297mm)
     if logo_b64:
         try:
             img_bytes = base64.b64decode(logo_b64)
-            img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
+            img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+            
+            # Ajusta a imagem para cobrir toda a proporcao A4 (crop centralizado sem distorcer)
+            target_ratio = 210.0 / 297.0
+            w, h = img.size
+            if (w / h) > target_ratio:
+                new_w = int(h * target_ratio)
+                left = (w - new_w) // 2
+                img = img.crop((left, 0, left + new_w, h))
+            else:
+                new_h = int(w / target_ratio)
+                top = (h - new_h) // 2
+                img = img.crop((0, top, w, top + new_h))
+                
+            img = img.resize((840, 1188), Image.Resampling.LANCZOS)
+            fundo_branco = Image.new("RGBA", img.size, (255, 255, 255, 255))
+            alpha = img.split()[3].point(lambda p: int(p * 0.08))
+            img.putalpha(alpha)
+            marca_agua = Image.alpha_composite(fundo_branco, img).convert("RGB")
+            
             buf = io.BytesIO()
-            img.save(buf, format="PNG")
+            marca_agua.save(buf, format="PNG")
             buf.seek(0)
-            pdf.image(buf, x=80, y=10, w=50)
-            pdf.ln(44)
+            pdf.image(buf, x=0, y=0, w=210, h=297)
         except Exception:
-            pdf.ln(4)
+            pass
+    pdf.ln(6)
 
     info_ofi = dados_oficina or {}
     cnpj_ofi = info_ofi.get("cnpj") or "CNPJ: Não informado"
@@ -77,7 +97,7 @@ def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="
     pdf.cell(0, 6, fmt_txt(f"ORDEM DE SERVIÇO {num_fmt}", utf8_ok), ln=True, align="C")
     pdf.set_font(fonte, "", 9)
     pdf.set_text_color(80, 80, 80)
-    pdf.cell(0, 5, fmt_txt(f"Emitida em: {data_os}   •   Status: {status}", utf8_ok), ln=True, align="C")
+    pdf.cell(0, 5, fmt_txt(f"Emitida em: {data_os}   |   Status: {status}", utf8_ok), ln=True, align="C")
     pdf.set_text_color(0, 0, 0)
     pdf.ln(3)
     pdf.set_draw_color(180, 180, 180)
