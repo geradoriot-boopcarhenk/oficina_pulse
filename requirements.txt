@@ -5,3 +5,4 @@ reportlab
 bcrypt
 fpdf2
 fpdf2
+Pillow

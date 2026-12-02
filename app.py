@@ -1,16 +1,47 @@
 # app.py - Versao Enterprise SaaS Motos com Painel Mestre e Cobrancas
 import streamlit as st
+import io
+from datetime import datetime
+from PIL import Image
 from fpdf import FPDF
 
-def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id):
+def formatar_data_br(data_iso):
+    if not data_iso:
+        return datetime.now().strftime("%d/%m/%Y %H:%M")
+    try:
+        dt = datetime.fromisoformat(str(data_iso).replace("Z", "+00:00"))
+        return dt.strftime("%d/%m/%Y %H:%M")
+    except Exception:
+        return str(data_iso)[:16]
+
+def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="", logo_b64=None):
     pdf = FPDF()
     pdf.add_page()
     
-    # Cabeçalho
+    # Marca d'agua centralizada no fundo do PDF
+    if logo_b64:
+        try:
+            img_bytes = base64.b64decode(logo_b64)
+            img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+            # Aplica transparencia suave (marca d'agua) sobre fundo branco
+            fundo_branco = Image.new("RGBA", img.size, (255, 255, 255, 255))
+            alpha = img.split()[3].point(lambda p: int(p * 0.14))
+            img.putalpha(alpha)
+            marca_agua = Image.alpha_composite(fundo_branco, img).convert("RGB")
+            
+            buf = io.BytesIO()
+            marca_agua.save(buf, format="PNG")
+            buf.seek(0)
+            pdf.image(buf, x=45, y=80, w=120)
+        except Exception:
+            pass
+
+    # Cabecalho
     pdf.set_font("Helvetica", "B", 16)
     pdf.cell(0, 10, str(nome_oficina).upper().encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
     pdf.set_font("Helvetica", "", 11)
-    pdf.cell(0, 8, f"COMPROVANTE DE ORDEM DE SERVICO #{os_id}".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    pdf.cell(0, 7, f"COMPROVANTE DE ORDEM DE SERVICO #{str(os_id)[:8]}".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    pdf.cell(0, 7, f"Data de Emissao: {data_os}".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
     pdf.ln(5)
     pdf.line(10, pdf.get_y(), 200, pdf.get_y())
     pdf.ln(8)
@@ -20,15 +51,16 @@ def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id):
     pdf.cell(0, 8, "Dados do Cliente / Veiculo:".encode("latin-1", "replace").decode("latin-1"), ln=True)
     pdf.set_font("Helvetica", "", 11)
     pdf.cell(0, 8, f"Cliente: {nome_cliente}".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.cell(0, 8, f"Data: {data_os}".encode("latin-1", "replace").decode("latin-1"), ln=True)
     pdf.cell(0, 8, f"Status: {status}".encode("latin-1", "replace").decode("latin-1"), ln=True)
     pdf.ln(5)
     
-    # Descrição e Valores
+    # Descricao e Valores
     pdf.set_font("Helvetica", "B", 12)
     pdf.cell(0, 8, "Descricao dos Servicos e Pecas:".encode("latin-1", "replace").decode("latin-1"), ln=True)
     pdf.set_font("Helvetica", "", 11)
     pdf.multi_cell(0, 8, str(descricao).encode("latin-1", "replace").decode("latin-1"))
-    pdf.ln(15)
+    pdf.ln(18)
     
     # Assinatura
     pdf.line(50, pdf.get_y(), 160, pdf.get_y())
@@ -326,7 +358,8 @@ elif escolha == "📋 Ordens de Serviço (OS)":
             mapa_nomes = {str(c.get("id")).strip(): c.get("nome", "Cliente") for c in db.listar_clientes(oficina_id)}
             id_vinc = os_item.get("moto_id") if os_item.get("moto_id") is not None else os_item.get("cliente_id")
             nome_cli = mapa_nomes.get(str(id_vinc).strip(), "Cliente")
-            c1.write(f"**{nome_cli}** — {os_item.get('descricao_problema', '')}")
+            data_os_fmt = formatar_data_br(os_item.get("created_at"))
+            c1.write(f"**{nome_cli}** — {os_item.get('descricao_problema', '')}\n📅 *Emitida em: {data_os_fmt}*")
             c2.write(f"Status: **{os_item.get('status', 'Pendente')}**")
             if os_item.get("status") != "Concluído":
                 if c3.button("✅ Concluir", key=f"conc_{os_item['id']}"):
@@ -337,7 +370,9 @@ elif escolha == "📋 Ordens de Serviço (OS)":
                 nome_cli,
                 os_item.get("descricao_problema", ""),
                 os_item.get("status", "Pendente"),
-                os_item.get("id", "")
+                os_item.get("id", ""),
+                data_os=data_os_fmt,
+                logo_b64=logo_data
             )
             c3.download_button(
                 label="📄 Baixar PDF",
