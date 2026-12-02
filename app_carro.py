@@ -53,7 +53,6 @@ def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="
             img_bytes = base64.b64decode(logo_b64)
             img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
             
-            # Ajusta a imagem para cobrir toda a proporcao A4 (crop centralizado sem distorcer)
             target_ratio = 210.0 / 297.0
             w, h = img.size
             if (w / h) > target_ratio:
