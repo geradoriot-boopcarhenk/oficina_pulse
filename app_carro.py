@@ -1,5 +1,72 @@
 # app_carro.py - Versao Enterprise SaaS com Painel Mestre e Cobrancas
 import streamlit as st
+import io
+from datetime import datetime
+from PIL import Image
+from fpdf import FPDF
+
+def formatar_data_br(data_iso):
+    if not data_iso:
+        return datetime.now().strftime("%d/%m/%Y %H:%M")
+    try:
+        dt = datetime.fromisoformat(str(data_iso).replace("Z", "+00:00"))
+        return dt.strftime("%d/%m/%Y %H:%M")
+    except Exception:
+        return str(data_iso)[:16]
+
+def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="", logo_b64=None):
+    pdf = FPDF()
+    pdf.add_page()
+    
+    # Marca d'agua centralizada no fundo do PDF
+    if logo_b64:
+        try:
+            img_bytes = base64.b64decode(logo_b64)
+            img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+            fundo_branco = Image.new("RGBA", img.size, (255, 255, 255, 255))
+            alpha = img.split()[3].point(lambda p: int(p * 0.14))
+            img.putalpha(alpha)
+            marca_agua = Image.alpha_composite(fundo_branco, img).convert("RGB")
+            
+            buf = io.BytesIO()
+            marca_agua.save(buf, format="PNG")
+            buf.seek(0)
+            pdf.image(buf, x=45, y=80, w=120)
+        except Exception:
+            pass
+
+    # Cabecalho
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.cell(0, 10, str(nome_oficina).upper().encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    pdf.set_font("Helvetica", "", 11)
+    pdf.cell(0, 7, f"COMPROVANTE DE ORDEM DE SERVICO #{str(os_id)[:8]}".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    pdf.cell(0, 7, f"Data de Emissao: {data_os}".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    pdf.ln(5)
+    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+    pdf.ln(8)
+    
+    # Dados do Atendimento
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, "Dados do Cliente / Veiculo:".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.cell(0, 8, f"Cliente: {nome_cliente}".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.cell(0, 8, f"Data: {data_os}".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.cell(0, 8, f"Status: {status}".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.ln(5)
+    
+    # Descricao e Valores
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, "Descricao dos Servicos e Pecas:".encode("latin-1", "replace").decode("latin-1"), ln=True)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.multi_cell(0, 8, str(descricao).encode("latin-1", "replace").decode("latin-1"))
+    pdf.ln(18)
+    
+    # Assinatura
+    pdf.line(50, pdf.get_y(), 160, pdf.get_y())
+    pdf.cell(0, 8, "Assinatura do Responsavel".encode("latin-1", "replace").decode("latin-1"), ln=True, align="C")
+    
+    return bytes(pdf.output())
+
 st.markdown("""
 <style>
 .stApp {
