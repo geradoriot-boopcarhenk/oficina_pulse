@@ -40,7 +40,7 @@ def gerar_pdf_os(nome_oficina, nome_cliente, descricao, status, os_id, data_os="
     pdf.cell(0, 8, limpar_txt_pdf(str(nome_oficina).upper()), ln=True, align="C")
     pdf.set_font("Helvetica", "B", 11)
     pdf.set_text_color(80, 80, 80)
-    pdf.cell(0, 6, limpar_txt_pdf(f"ORDEM DE SERVICO #{str(os_id)[:8].upper()}"), ln=True, align="C")
+    pdf.cell(0, 6, limpar_txt_pdf(f"ORDEM DE SERVICO #{int(os_id):04d}" if str(os_id).isdigit() else f"ORDEM DE SERVICO #{str(os_id)[:8].upper()}"), ln=True, align="C")
     pdf.set_font("Helvetica", "", 10)
     pdf.cell(0, 6, limpar_txt_pdf(f"Emitida em: {data_os}  |  Status: {status}"), ln=True, align="C")
     pdf.set_text_color(0, 0, 0)
@@ -396,13 +396,18 @@ elif escolha == "📋 Ordens de Serviço (OS)":
     st.markdown("### 🔧 Ordens de Serviço Registradas")
     lista_os = db.listar_ordens_servico()
     if lista_os:
-        for os_item in lista_os:
+        lista_os_ord = sorted(lista_os, key=lambda x: str(x.get('created_at') or ''))
+        for idx, item in enumerate(lista_os_ord, start=1):
+            item['num_seq'] = idx
+        lista_os_exibir = list(reversed(lista_os_ord))
+        for os_item in lista_os_exibir:
+            num_os_fmt = f"{os_item['num_seq']:04d}"
             c1, c2, c3 = st.columns([3, 1, 1])
             mapa_nomes = {str(c.get("id")).strip(): c.get("nome", "Cliente") for c in db.listar_clientes(oficina_id)}
             id_vinc = os_item.get("moto_id") if os_item.get("moto_id") is not None else os_item.get("cliente_id")
             nome_cli = mapa_nomes.get(str(id_vinc).strip(), "Cliente")
             data_os_fmt = formatar_data_br(os_item.get("created_at"))
-            c1.write(f"**{nome_cli}** — {os_item.get('descricao_problema', '')}\n📅 *Emitida em: {data_os_fmt}*")
+            c1.write(f"**OS #{num_os_fmt} | {nome_cli}** — {os_item.get('descricao_problema', '')}\n📅 *Emitida em: {data_os_fmt}*")
             c2.write(f"Status: **{os_item.get('status', 'Pendente')}**")
             if os_item.get("status") != "Concluído":
                 if c3.button("✅ Concluir", key=f"conc_{os_item['id']}"):
@@ -413,14 +418,14 @@ elif escolha == "📋 Ordens de Serviço (OS)":
                 nome_cli,
                 os_item.get("descricao_problema", ""),
                 os_item.get("status", "Pendente"),
-                os_item.get("id", ""),
+                os_item.get("num_seq", os_item.get("id", "")),
                 data_os=data_os_fmt,
                 logo_b64=logo_data
             )
             c3.download_button(
                 label="📄 Baixar PDF",
                 data=pdf_bytes,
-                file_name=f"OS_{os_item.get('id', 'recibo')}.pdf",
+                file_name=f"OS_{num_os_fmt}.pdf",
                 mime="application/pdf",
                 key=f"pdf_{os_item['id']}"
             )
