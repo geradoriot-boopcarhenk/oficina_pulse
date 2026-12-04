@@ -397,10 +397,21 @@ menu = ["Painel Geral", "Clientes & Carros", "Estoque de Peças", "📋 Ordens d
 escolha = st.sidebar.selectbox("Mapeamento do Sistema", menu)
 
 if escolha == "Painel Geral":
+    os_oficina = db.listar_ordens_servico(oficina_id)
+    os_andamento = sum(1 for o in os_oficina if o.get("status") != "Concluído")
+    faturamento_mes = 0.0
+    for o in os_oficina:
+        if o.get("status") == "Concluído":
+            m_val = re.search(r"R\$\s*([\d.,]+)", str(o.get("descricao_problema", "")))
+            if m_val:
+                try:
+                    faturamento_mes += float(m_val.group(1).replace(",", "."))
+                except Exception:
+                    pass
     col1, col2 = st.columns(2)
-    col1.metric("OS em Andamento", db.contar_os_por_status("Pendente"))
+    col1.metric("OS em Andamento", os_andamento))
     faturamento_atual = db.obter_totais_financeiros()
-    col2.metric("Faturamento Mensal", f"R$ {faturamento_atual:,.2f}")
+    col2.metric("Faturamento Mensal", f"R$ {faturamento_mes:.2f}")
     if faturamento_atual > 0:
         st.markdown("#### 📈 Desempenho Financeiro")
         df_grafico = pd.DataFrame([{"Mês": "Outubro", "Faturamento (R$)": faturamento_atual}])
