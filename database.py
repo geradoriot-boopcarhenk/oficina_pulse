@@ -43,7 +43,7 @@ def cadastrar_nova_oficina(nome, usuario, senha):
     res = requests.post(url, headers=HEADERS, json=dados)
     if res.status_code not in [200, 201]:
         st.error(f"Detalhe do Supabase ({res.status_code}): {res.text}")
-    return res.status_code in [200, 201] [200, 201]
+    return res.status_code in [200, 201]
 
 
 
@@ -111,7 +111,7 @@ def cadastrar_cliente(nome, telephone, cpf, oficina_id):
     res = requests.post(url, headers=HEADERS, json=dados)
     if res.status_code not in [200, 201]:
         st.error(f"Erro Supabase ({res.status_code}): {res.text}")
-    return res.status_code in [200, 201] [200, 201]
+    return res.status_code in [200, 201]
 
 
 def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra):
