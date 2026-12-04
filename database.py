@@ -79,7 +79,7 @@ def obter_logomarca_oficina(oficina_id):
     return None
 
 def listar_pecas_estoque(oficina_id):
-    url = f"{SUPABASE_URL}/rest/v1/estoque_pecas?select=*"
+    url = f"{SUPABASE_URL}/rest/v1/estoque_pecas?oficina_id=eq.{oficina_id}&select=*"
     res = requests.get(url, headers=HEADERS)
     return res.json() if res.status_code == 200 else []
 
@@ -87,8 +87,8 @@ def cadastrar_peca_estoque(oficina_id, nome, qtd, custo, venda):
     url = f"{SUPABASE_URL}/rest/v1/estoque_pecas"
     # Tenta primeiro sem cedilha e sem oficina_id (padrao mais comum), depois com cedilha
     tentativas = [
-        {"nome_peca": nome, "quantidade": int(qtd), "preco_custo": float(custo), "preco_venda": float(venda)},
-        {"nome_peca": nome, "quantidade_atual": int(qtd), "preco_custo": float(custo), "preco_venda": float(venda)},
+        {"oficina_id": str(oficina_id), "nome_peca": nome, "quantidade": int(qtd), "preco_custo": float(custo), "preco_venda": float(venda)},
+        {"oficina_id": str(oficina_id), "nome_peca": nome, "quantidade_atual": int(qtd), "preco_custo": float(custo), "preco_venda": float(venda)},
         {"oficina_id": oficina_id, "nome_peça": nome, "quantidade_atual": int(qtd), "preco_custo": float(custo), "preco_venda": float(venda)}
     ]
     ultimo_erro = ""
@@ -101,34 +101,34 @@ def cadastrar_peca_estoque(oficina_id, nome, qtd, custo, venda):
     return False
 
 def listar_clientes(oficina_id):
-    url = f"{SUPABASE_URL}/rest/v1/clientes?select=*"
+    url = f"{SUPABASE_URL}/rest/v1/clientes?oficina_id=eq.{oficina_id}&select=*"
     res = requests.get(url, headers=HEADERS)
     return res.json() if res.status_code == 200 else []
 
 def cadastrar_cliente(nome, telephone, cpf, oficina_id):
     url = f"{SUPABASE_URL}/rest/v1/clientes"
-    dados = {"nome": nome, "telefone": telephone, "cpf": cpf}
+    dados = {"nome": nome, "telefone": telephone, "cpf": cpf, "oficina_id": str(oficina_id)}
     res = requests.post(url, headers=HEADERS, json=dados)
     if res.status_code not in [200, 201]:
         st.error(f"Erro Supabase ({res.status_code}): {res.text}")
     return res.status_code in [200, 201]
 
 
-def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra):
+def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra, oficina_id=None):
     url = f"{SUPABASE_URL}/rest/v1/ordens_servico"
     desc_completa = f"{descricao} | Mão de Obra: R$ {valor_mao_de_obra:.2f}"
     
     # Tenta gravar com cliente_id primeiro; se a coluna nao existir, tenta moto_id
-    res = requests.post(url, headers=HEADERS, json={"cliente_id": cliente_id, "descricao_problema": desc_completa, "status": "Pendente"})
+    res = requests.post(url, headers=HEADERS, json={"cliente_id": cliente_id, "descricao_problema": desc_completa, "status": "Pendente", "oficina_id": str(oficina_id)})
     if res.status_code not in (200, 201):
-        res = requests.post(url, headers=HEADERS, json={"moto_id": cliente_id, "descricao_problema": desc_completa, "status": "Pendente"})
+        res = requests.post(url, headers=HEADERS, json={"moto_id": cliente_id, "descricao_problema": desc_completa, "status": "Pendente", "oficina_id": str(oficina_id)})
     if res.status_code not in (200, 201):
         st.error(f"Erro Supabase OS ({res.status_code}): {res.text}")
         return False
     return True
 
-def listar_ordens_servico():
-    url = f"{SUPABASE_URL}/rest/v1/ordens_servico?select=*"
+def listar_ordens_servico(oficina_id=None):
+    url = f"{SUPABASE_URL}/rest/v1/ordens_servico?oficina_id=eq.{oficina_id}&select=*" if oficina_id else f"{SUPABASE_URL}/rest/v1/ordens_servico?select=*"
     res = requests.get(url, headers=HEADERS)
     return res.json() if res.status_code == 200 else []
 

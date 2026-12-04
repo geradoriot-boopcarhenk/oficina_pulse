@@ -533,13 +533,13 @@ elif escolha == "📋 Ordens de Serviço (OS)":
                         qtd_usar = min(int(qtd_esc), qtd_max)
                         desc_final += f" + Peça: {nome_p} (x{qtd_usar})"
                         valor_total += (preco_v * qtd_usar)
-                    if db.criar_ordem_servico(dict_clientes[cliente_selecionado], desc_final, valor_total):
+                    if db.criar_ordem_servico(dict_clientes[cliente_selecionado], desc_final, valor_total, oficina_id):
                         st.success(f"✅ OS Registrada! Valor Total: R$ {valor_total:.2f}")
                         st.rerun()
 
     st.write("---")
     st.markdown("### 🔧 Ordens de Serviço Registradas")
-    lista_os = db.listar_ordens_servico()
+    lista_os = db.listar_ordens_servico(oficina_id)
     if lista_os:
         lista_os_ord = sorted(lista_os, key=lambda x: str(x.get("created_at") or ""))
         for idx, item in enumerate(lista_os_ord, start=1):
@@ -592,7 +592,7 @@ elif escolha == "📋 Ordens de Serviço (OS)":
 elif escolha == "📜 Histórico de Clientes":
     st.markdown("### 📜 Histórico de Serviços por Cliente / Veículo")
     clientes_hist = db.listar_clientes(oficina_id)
-    todas_os = db.listar_ordens_servico()
+    todas_os = db.listar_ordens_servico(oficina_id)
 
     if not clientes_hist:
         st.info("Nenhum cliente cadastrado ainda.")

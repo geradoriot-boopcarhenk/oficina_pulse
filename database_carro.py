@@ -96,7 +96,7 @@ def cadastrar_cliente(nome, telephone, cpf, oficina_id):
     res = requests.post(url, headers=HEADERS, json=dados)
     return res.status_code == 201
 
-def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra):
+def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra, oficina_id=None):
     url = f"{SUPABASE_URL}/rest/v1/ordens_servico"
     dados = {
         "cliente_id": cliente_id,
