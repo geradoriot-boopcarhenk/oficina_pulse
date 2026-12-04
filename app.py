@@ -406,7 +406,7 @@ if escolha == "Painel Geral":
                 except Exception:
                     pass
     col1, col2 = st.columns(2)
-    col1.metric("OS em Andamento", os_andamento))
+    col1.metric("OS em Andamento", os_andamento)
     faturamento_atual = db.obter_totais_financeiros()
     col2.metric("Faturamento Mensal", f"R$ {faturamento_mes:.2f}")
 
