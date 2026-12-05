@@ -516,8 +516,13 @@ elif escolha == "📋 Ordens de Serviço (OS)":
     if not lista_c:
         st.warning("⚠️ Cadastre pelo menos um Cliente antes de abrir uma OS.")
     else:
+        termo_busca_os = st.text_input("🔍 Filtrar cliente/veículo por nome ou placa para abrir OS", placeholder="Ex: Carlos ou ABC1234", key="busca_cli_os").strip().lower()
+        lista_c_filtrada = [c for c in lista_c if termo_busca_os in str(c.get("nome", "")).lower()] if termo_busca_os else lista_c
+        if not lista_c_filtrada:
+            st.warning("Nenhum cliente ou placa encontrado com esse termo.")
+            lista_c_filtrada = lista_c
         with st.form("form_os", clear_on_submit=True):
-            dict_clientes = {c['nome']: c['id'] for c in lista_c}
+            dict_clientes = {c['nome']: c['id'] for c in lista_c_filtrada}
             cliente_selecionado = st.selectbox("Selecione o Cliente / Veículo", list(dict_clientes.keys()))
             descricao_problema = st.text_area("Descrição do Serviço")
             
@@ -608,7 +613,12 @@ elif escolha == "📜 Histórico de Clientes":
     if not clientes_hist:
         st.info("Nenhum cliente cadastrado ainda.")
     else:
-        mapa_cli = {c["nome"]: c for c in clientes_hist}
+        termo_busca_hist = st.text_input("🔍 Buscar no histórico por nome ou placa", placeholder="Digite o nome ou placa...", key="busca_cli_hist").strip().lower()
+        clientes_hist_filt = [c for c in clientes_hist if termo_busca_hist in str(c.get("nome", "")).lower()] if termo_busca_hist else clientes_hist
+        if not clientes_hist_filt:
+            st.warning("Nenhum registro encontrado para essa busca.")
+            clientes_hist_filt = clientes_hist
+        mapa_cli = {c["nome"]: c for c in clientes_hist_filt}
         selecionado = st.selectbox("Selecione o Cliente / Veículo para consultar", list(mapa_cli.keys()))
         dados_cli = mapa_cli[selecionado]
 

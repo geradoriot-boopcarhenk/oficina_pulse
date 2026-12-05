@@ -433,6 +433,15 @@ elif escolha == "Clientes & Motos":
     st.markdown("### 📋 Clientes & Motos Cadastrados")
     clientes_salvos = db.listar_clientes(oficina_id)
     if clientes_salvos:
+        termo_busca_cli = st.text_input("🔍 Buscar cliente por nome, modelo ou placa", placeholder="Digite o nome ou a placa...", key="busca_cli_tab").strip().lower()
+        if termo_busca_cli:
+            clientes_salvos = [
+                c for c in clientes_salvos
+                if termo_busca_cli in str(c.get("nome", "")).lower()
+                or termo_busca_cli in str(c.get("cpf", "")).lower()
+                or termo_busca_cli in str(c.get("telefone", "")).lower()
+            ]
+    if clientes_salvos:
         df_clientes = pd.DataFrame(clientes_salvos)[["nome", "cpf", "telefone"]]
         df_clientes.columns = ["Cliente / Moto / Placa", "CPF", "WhatsApp"]
         st.dataframe(df_clientes, use_container_width=True, hide_index=True)
@@ -519,8 +528,13 @@ elif escolha == "📋 Ordens de Serviço (OS)":
     if not lista_c:
         st.warning("⚠️ Cadastre um cliente primeiro.")
     else:
+        termo_busca_os = st.text_input("🔍 Filtrar cliente/veículo por nome ou placa para abrir OS", placeholder="Ex: Carlos ou ABC1234", key="busca_cli_os").strip().lower()
+        lista_c_filtrada = [c for c in lista_c if termo_busca_os in str(c.get("nome", "")).lower()] if termo_busca_os else lista_c
+        if not lista_c_filtrada:
+            st.warning("Nenhum cliente ou placa encontrado com esse termo.")
+            lista_c_filtrada = lista_c
         with st.form("form_os", clear_on_submit=True):
-            dict_clientes = {c['nome']: c['id'] for c in lista_c}
+            dict_clientes = {c['nome']: c['id'] for c in lista_c_filtrada}
             cliente_selecionado = st.selectbox("Selecione o Cliente / Moto", list(dict_clientes.keys()))
             descricao_problema = st.text_area("Descrição")
             
@@ -606,7 +620,12 @@ elif escolha == "📜 Histórico de Clientes":
     if not clientes_hist:
         st.info("Nenhum cliente cadastrado ainda.")
     else:
-        mapa_cli = {c["nome"]: c for c in clientes_hist}
+        termo_busca_hist = st.text_input("🔍 Buscar no histórico por nome ou placa", placeholder="Digite o nome ou placa...", key="busca_cli_hist").strip().lower()
+        clientes_hist_filt = [c for c in clientes_hist if termo_busca_hist in str(c.get("nome", "")).lower()] if termo_busca_hist else clientes_hist
+        if not clientes_hist_filt:
+            st.warning("Nenhum registro encontrado para essa busca.")
+            clientes_hist_filt = clientes_hist
+        mapa_cli = {c["nome"]: c for c in clientes_hist_filt}
         selecionado = st.selectbox("Selecione o Cliente / Moto para consultar", list(mapa_cli.keys()))
         dados_cli = mapa_cli[selecionado]
 
