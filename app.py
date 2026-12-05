@@ -318,8 +318,8 @@ if st.session_state["modo_admin"]:
             col_nome.write(f"🏢 **{ofi['nome_oficina']}**")
             col_user.write(f"👤 Usuário: `{ofi['usuario']}`")
             
-            status_atual = ofi.get('status') or ofi.get('status_pagamento') or 'Ativo'
-            if status_atual == 'Ativo':
+            esta_ativo = ofi.get('ativo', True) is not False
+            if esta_ativo:
                 col_status.markdown("🟢 **Ativo**")
                 if col_acao.button("🔴 Bloquear Acesso", key=f"bloq_{ofi['id']}"):
                     ok, erro = db.alterar_status_oficina(ofi['id'], False)
@@ -327,6 +327,14 @@ if st.session_state["modo_admin"]:
                         st.rerun()
                     else:
                         st.error(f'Erro ao bloquear no Supabase: {erro}')
+            else:
+                col_status.markdown("🔴 **Bloqueado**")
+                if col_acao.button("🟢 Liberar Acesso", key=f"lib_{ofi['id']}"):
+                    ok, erro = db.alterar_status_oficina(ofi['id'], True)
+                    if ok:
+                        st.rerun()
+                    else:
+                        st.error(f'Erro ao liberar no Supabase: {erro}')
     else:
         st.info("Nenhuma oficina registrada no banco de dados ainda.")
     st.stop()
@@ -334,6 +342,12 @@ if st.session_state["modo_admin"]:
 # ----------------- FLUXO DO CLIENTE (OFICINA DE MOTOS) -----------------
 oficina_crua = st.session_state["oficina_autenticada"]
 oficina_dados = oficina_crua[0] if isinstance(oficina_crua, list) and len(oficina_crua) > 0 else oficina_crua
+if isinstance(oficina_dados, dict) and oficina_dados.get("ativo") is False:
+    st.error("🚫 Acesso bloqueado! Entre em contato com o administrador para regularizar sua assinatura.")
+    if st.button("Voltar ao Login"):
+        st.session_state["oficina_autenticada"] = None
+        st.rerun()
+    st.stop()
 
 oficina_id = oficina_dados["id"]
 nome_oficina_ativa = oficina_dados["nome_oficina"]
