@@ -317,7 +317,6 @@ if st.session_state["modo_admin"]:
             col_nome, col_user, col_status, col_acao = st.columns([2, 1.5, 1, 1.5])
             col_nome.write(f"🏢 **{ofi['nome_oficina']}**")
             col_user.write(f"👤 Usuário: `{ofi['usuario']}`")
-            
             esta_ativo = ofi.get('ativo', True) is not False
             if esta_ativo:
                 col_status.markdown("🟢 **Ativo**")
@@ -336,7 +335,7 @@ if st.session_state["modo_admin"]:
                     else:
                         st.error(f'Erro ao liberar no Supabase: {erro}')
     else:
-        st.info("Nenhuma oficina registrada no banco de dados ainda.")
+            st.info("Nenhuma oficina registrada no banco de dados ainda.")
     st.stop()
 
 # ----------------- FLUXO DO CLIENTE (OFICINA MECANICA) -----------------
