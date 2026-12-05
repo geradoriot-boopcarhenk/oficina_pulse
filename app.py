@@ -342,6 +342,29 @@ if st.session_state["modo_admin"]:
 # ----------------- FLUXO DO CLIENTE (OFICINA DE MOTOS) -----------------
 oficina_crua = st.session_state["oficina_autenticada"]
 oficina_dados = oficina_crua[0] if isinstance(oficina_crua, list) and len(oficina_crua) > 0 else oficina_crua
+if isinstance(oficina_dados, dict):
+    from datetime import datetime, timezone, timedelta
+    fuso_br = timezone(timedelta(hours=-3))
+    criado_em = oficina_dados.get("created_at")
+    dias_restantes = None
+    
+    # Verifica se e uma conta em periodo de teste (ativo == None ou vazio no banco)
+    if criado_em and oficina_dados.get("ativo") is None:
+        try:
+            dt_criacao = datetime.fromisoformat(str(criado_em).replace("Z", "+00:00"))
+            if dt_criacao.tzinfo is None:
+                dt_criacao = dt_criacao.replace(tzinfo=timezone.utc)
+            agora = datetime.now(fuso_br)
+            dias_passados = (agora - dt_criacao.astimezone(fuso_br)).days
+            dias_restantes = 10 - dias_passados
+            
+            if dias_restantes <= 0:
+                oficina_dados["ativo"] = False
+            else:
+                st.sidebar.info(f"🎁 **Período de Teste Grátis:**\nRestam **{dias_restantes} dia(s)** de avaliação.")
+        except Exception:
+            pass
+
 if isinstance(oficina_dados, dict) and oficina_dados.get("ativo") is False:
     import asaas_service
     st.error("🚫 Assinatura Pendente ou Bloqueada! Renove via Pix abaixo para liberar seu acesso automaticamente em segundos.")
