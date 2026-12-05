@@ -208,3 +208,8 @@ def alterar_status_oficina(oficina_id, novo_ativo):
     if res2.status_code in (200, 204):
         return True, ""
     return False, f"({res.status_code}) {res.text} | ({res2.status_code}) {res2.text}"
+
+def salvar_payment_id_oficina(oficina_id, payment_id):
+    url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
+    res = requests.patch(url, headers=HEADERS, json={"asaas_payment_id": payment_id})
+    return res.status_code in (200, 204)

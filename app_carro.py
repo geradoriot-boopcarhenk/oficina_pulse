@@ -342,7 +342,48 @@ if st.session_state["modo_admin"]:
 oficina_crua = st.session_state["oficina_autenticada"]
 oficina_dados = oficina_crua[0] if isinstance(oficina_crua, list) and len(oficina_crua) > 0 else oficina_crua
 if isinstance(oficina_dados, dict) and oficina_dados.get("ativo") is False:
-    st.error("🚫 Acesso bloqueado! Entre em contato com o administrador para regularizar sua assinatura.")
+    import asaas_service
+    st.error("🚫 Assinatura Pendente ou Bloqueada! Renove via Pix abaixo para liberar seu acesso automaticamente em segundos.")
+    
+    pay_id_salvo = oficina_dados.get("asaas_payment_id") or st.session_state.get("pix_gerado", {}).get("payment_id")
+    
+    col_px1, col_px2 = st.columns(2)
+    if col_px1.button("💳 Gerar Novo Pix de Renovação", use_container_width=True):
+        with st.spinner("Gerando cobrança Pix no Asaas..."):
+            dados_pix, err_pix = asaas_service.criar_cobranca_pix(
+                oficina_dados.get("nome_oficina", "Cliente"),
+                oficina_dados.get("cnpj", "")
+            )
+            if dados_pix:
+                st.session_state["pix_gerado"] = dados_pix
+                db.salvar_payment_id_oficina(oficina_dados["id"], dados_pix["payment_id"])
+                st.rerun()
+            else:
+                st.error(err_pix)
+
+    if pay_id_salvo:
+        if col_px2.button("✅ Já Paguei! Verificar e Liberar", use_container_width=True):
+            pago, msg_status = asaas_service.verificar_pagamento_e_liberar(pay_id_salvo)
+            if pago:
+                db.alterar_status_oficina(oficina_dados["id"], True)
+                db.salvar_payment_id_oficina(oficina_dados["id"], "")
+                if isinstance(st.session_state["oficina_autenticada"], list):
+                    st.session_state["oficina_autenticada"][0]["ativo"] = True
+                else:
+                    st.session_state["oficina_autenticada"]["ativo"] = True
+                st.session_state.pop("pix_gerado", None)
+                st.success("🎉 Pagamento confirmado! Liberando seu painel...")
+                st.rerun()
+            else:
+                st.warning(f"⏳ Pagamento ainda não compensado. {msg_status}")
+
+    pix_info = st.session_state.get("pix_gerado")
+    if pix_info and pix_info.get("encodedImage"):
+        st.info(f"💰 Valor da Mensalidade: **R$ {pix_info['valor']:.2f}** — Escaneie o QR Code ou copie o código abaixo:")
+        st.image(f"data:image/png;base64,{pix_info['encodedImage']}", width=240)
+        st.code(pix_info["payload"], language="text")
+
+    st.write("---")
     if st.button("Voltar ao Login"):
         st.session_state["oficina_autenticada"] = None
         st.rerun()
