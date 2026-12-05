@@ -327,12 +327,6 @@ if st.session_state["modo_admin"]:
                         st.rerun()
                     else:
                         st.error(f'Erro ao bloquear no Supabase: {erro}')
-            else:
-                col_status.markdown("🔴 **Bloqueado**")
-                if col_acao.button("🟢 Ativar Assinatura", key=f"ativ_{ofi['id']}"):
-                    db.alterar_status_oficina(ofi['id'], 'Ativo')
-                    st.toast(f"Oficina {ofi['nome_oficina']} Ativada!")
-                    st.rerun()
     else:
         st.info("Nenhuma oficina registrada no banco de dados ainda.")
     st.stop()
