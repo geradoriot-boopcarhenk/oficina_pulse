@@ -314,27 +314,49 @@ if st.session_state["modo_admin"]:
                 else:
                     st.error("❌ Erro ao salvar logomarca no Supabase.")
         for ofi in oficinas_cadastradas:
-            col_nome, col_user, col_status, col_acao = st.columns([2, 1.5, 1, 1.5])
+            col_nome, col_user, col_status, col_acao = st.columns([2, 1.5, 1.3, 1.5])
             col_nome.write(f"🏢 **{ofi['nome_oficina']}**")
             col_user.write(f"👤 Usuário: `{ofi['usuario']}`")
             
-            esta_ativo = ofi.get('ativo', True) is not False
-            if esta_ativo:
+            val_ativo = ofi.get('ativo')
+            if val_ativo is True:
                 col_status.markdown("🟢 **Ativo**")
                 if col_acao.button("🔴 Bloquear Acesso", key=f"bloq_{ofi['id']}"):
                     ok, erro = db.alterar_status_oficina(ofi['id'], False)
                     if ok:
                         st.rerun()
                     else:
-                        st.error(f'Erro ao bloquear no Supabase: {erro}')
-            else:
+                        st.error(f'Erro: {erro}')
+            elif val_ativo is False:
                 col_status.markdown("🔴 **Bloqueado**")
                 if col_acao.button("🟢 Liberar Acesso", key=f"lib_{ofi['id']}"):
                     ok, erro = db.alterar_status_oficina(ofi['id'], True)
                     if ok:
                         st.rerun()
                     else:
-                        st.error(f'Erro ao liberar no Supabase: {erro}')
+                        st.error(f'Erro: {erro}')
+            else:
+                from datetime import datetime, timezone, timedelta
+                fuso_br = timezone(timedelta(hours=-3))
+                dias_rest = 10
+                if ofi.get("created_at"):
+                    try:
+                        dt_c = datetime.fromisoformat(str(ofi["created_at"]).replace("Z", "+00:00"))
+                        if dt_c.tzinfo is None:
+                            dt_c = dt_c.replace(tzinfo=timezone.utc)
+                        dias_rest = 10 - (datetime.now(fuso_br) - dt_c.astimezone(fuso_br)).days
+                    except Exception:
+                        pass
+                if dias_rest > 0:
+                    col_status.markdown(f"🎁 **Em Teste ({dias_rest}d)**")
+                else:
+                    col_status.markdown("⏰ **Teste Expirado**")
+                if col_acao.button("🟢 Ativar Definitivo", key=f"lib_{ofi['id']}"):
+                    ok, erro = db.alterar_status_oficina(ofi['id'], True)
+                    if ok:
+                        st.rerun()
+                    else:
+                        st.error(f'Erro: {erro}')
     else:
         st.info("Nenhuma oficina registrada no banco de dados ainda.")
     st.stop()
