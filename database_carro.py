@@ -49,11 +49,6 @@ def listar_todas_oficinas():
     res = requests.get(url, headers=HEADERS)
     return res.json() if res.status_code == 200 else []
 
-def alterar_status_oficina(oficina_id, novo_status):
-    url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
-    dados = {"status_pagamento": novo_status}
-    res = requests.patch(url, headers=HEADERS, json=dados)
-    return res.status_code == 200
 
 def salvar_logomarca_oficina(oficina_id, imagem_base64):
     url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
@@ -181,3 +176,14 @@ def excluir_cliente(cliente_id):
     url = f"{SUPABASE_URL}/rest/v1/clientes?id=eq.{cliente_id}"
     res = requests.delete(url, headers=HEADERS)
     return res.status_code in (200, 204)
+
+def alterar_status_oficina(oficina_id, novo_ativo):
+    url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
+    res = requests.patch(url, headers=HEADERS, json={"ativo": bool(novo_ativo)})
+    if res.status_code in (200, 204):
+        return True, ""
+    status_str = "Ativo" if novo_ativo else "Bloqueado"
+    res2 = requests.patch(url, headers=HEADERS, json={"status_assinatura": status_str})
+    if res2.status_code in (200, 204):
+        return True, ""
+    return False, f"({res.status_code}) {res.text} | ({res2.status_code}) {res2.text}"
