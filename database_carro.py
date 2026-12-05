@@ -170,3 +170,14 @@ def atualizar_peca_estoque(peca_id, nova_qtd, novo_custo, novo_venda):
         })
         return res_alt.status_code in (200, 204)
     return True
+
+def atualizar_cliente(cliente_id, nome, telefone, cpf):
+    url = f"{SUPABASE_URL}/rest/v1/clientes?id=eq.{cliente_id}"
+    dados = {"nome": nome, "telefone": telefone, "cpf": cpf}
+    res = requests.patch(url, headers=HEADERS, json=dados)
+    return res.status_code in (200, 204)
+
+def excluir_cliente(cliente_id):
+    url = f"{SUPABASE_URL}/rest/v1/clientes?id=eq.{cliente_id}"
+    res = requests.delete(url, headers=HEADERS)
+    return res.status_code in (200, 204)

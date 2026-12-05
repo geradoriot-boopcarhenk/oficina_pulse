@@ -436,6 +436,33 @@ elif escolha == "Clientes & Motos":
         df_clientes = pd.DataFrame(clientes_salvos)[["nome", "cpf", "telefone"]]
         df_clientes.columns = ["Cliente / Moto / Placa", "CPF", "WhatsApp"]
         st.dataframe(df_clientes, use_container_width=True, hide_index=True)
+        with st.expander("✏️ Editar Dados ou Excluir Cliente"):
+            mapa_ed_cli = {f"{c['nome']} (CPF: {c.get('cpf', '')})": c for c in clientes_salvos}
+            cli_sel_ed = st.selectbox("Selecione o Cliente", list(mapa_ed_cli.keys()), key="sel_ed_cli")
+            c_obj = mapa_ed_cli[cli_sel_ed]
+            
+            with st.form("form_editar_cliente"):
+                novo_nome_c = st.text_input("Nome / Veículo / Placa", value=c_obj.get("nome", ""))
+                c_ed1, c_ed2 = st.columns(2)
+                novo_cpf_c = c_ed1.text_input("CPF", value=c_obj.get("cpf", ""))
+                novo_tel_c = c_ed2.text_input("WhatsApp", value=c_obj.get("telefone", ""))
+                
+                col_b1, col_b2 = st.columns(2)
+                salvar_c = col_b1.form_submit_button("💾 Salvar Alterações", use_container_width=True)
+                excluir_c = col_b2.form_submit_button("🗑️ Excluir Cliente", use_container_width=True)
+                
+                if salvar_c:
+                    if db.atualizar_cliente(c_obj["id"], novo_nome_c.strip(), novo_tel_c.strip(), novo_cpf_c.strip()):
+                        st.success("✅ Cadastro atualizado com sucesso!")
+                        st.rerun()
+                    else:
+                        st.error("❌ Erro ao atualizar cliente.")
+                if excluir_c:
+                    if db.excluir_cliente(c_obj["id"]):
+                        st.success("🗑️ Cliente excluído!")
+                        st.rerun()
+                    else:
+                        st.error("❌ Não foi possível excluir (verifique se há Ordens de Serviço vinculadas).")
     else:
         st.info("Nenhum cliente cadastrado ainda.")
 
