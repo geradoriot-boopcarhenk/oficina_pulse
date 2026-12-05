@@ -322,9 +322,11 @@ if st.session_state["modo_admin"]:
             if status_atual == 'Ativo':
                 col_status.markdown("🟢 **Ativo**")
                 if col_acao.button("🔴 Bloquear Acesso", key=f"bloq_{ofi['id']}"):
-                    db.alterar_status_oficina(ofi['id'], 'Bloqueado')
-                    st.toast(f"Oficina {ofi['nome_oficina']} Bloqueada!")
-                    st.rerun()
+                    ok, erro = db.alterar_status_oficina(ofi['id'], False)
+                    if ok:
+                        st.rerun()
+                    else:
+                        st.error(f'Erro ao bloquear no Supabase: {erro}')
             else:
                 col_status.markdown("🔴 **Bloqueado**")
                 if col_acao.button("🟢 Ativar Assinatura", key=f"ativ_{ofi['id']}"):
