@@ -371,8 +371,8 @@ if st.session_state["modo_admin"]:
                     ok, erro = db.alterar_status_oficina(ofi['id'], True)
                     if ok:
                         st.rerun()
-                    else:
-                        st.error(f'Erro: {erro}')
+        else:
+            st.error(f'Erro: {erro}')
     else:
             st.info("Nenhuma oficina registrada no banco de dados ainda.")
     st.stop()
