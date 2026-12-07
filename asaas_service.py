@@ -16,8 +16,9 @@ def _headers():
         "Content-Type": "application/json"
     }
 
-def criar_cobranca_pix(nome_oficina, cpf_cnpj="00000000000"):
-    api_key, base_url, valor = _get_config()
+def criar_cobranca_pix(nome_oficina, cpf_cnpj="00000000000", valor_custom=None):
+    api_key, base_url, valor_padrao = _get_config()
+    valor = float(valor_custom) if valor_custom else valor_padrao
     if not api_key:
         return None, "Chave ASAAS_API_KEY não configurada nos Secrets do Streamlit."
 
