@@ -252,23 +252,53 @@ if not st.session_state["oficina_autenticada"] and not st.session_state["modo_ad
     st.write("---")
     
     st.markdown("### 🔑 Acessar Sistema Privado")
-    usuario_input = st.text_input("Usuário Administrativo")
-    senha_input = st.text_input("Senha Comercial", type="password")
-    
-    if st.button("Entrar no Painel", width="stretch"):
-        # ROTA SECRETA DE ADMIN MESTRE INTEGRADA
-        if usuario_input == "admin" and senha_input == "master123":
-            st.session_state["modo_admin"] = True
-            st.success("👑 Painel de Administrador Geral Ativado!")
-            st.rerun()
-        else:
-            oficina = db.autenticar_oficina(usuario_input, senha_input)
-            if oficina:
-                st.session_state["oficina_autenticada"] = oficina if isinstance(oficina, list) else oficina
-                st.success("🎉 Bem-vindo ao sistema!")
+    aba_entrar, aba_teste = st.tabs(["🔑 Entrar no Sistema", "🎁 Testar Grátis por 10 Dias"])
+
+    with aba_entrar:
+        usuario_input = st.text_input("Usuário Administrativo", key="login_user_input")
+        senha_input = st.text_input("Senha Comercial", type="password", key="login_pass_input")
+        
+        if st.button("Entrar no Painel", use_container_width=True):
+            # ROTA SECRETA DE ADMIN MESTRE INTEGRADA
+            if usuario_input == "admin" and senha_input == "master123":
+                st.session_state["modo_admin"] = True
+                st.success("👑 Painel de Administrador Geral Ativado!")
                 st.rerun()
             else:
-                st.error("❌ Credenciais incorretas!")
+                oficina = db.autenticar_oficina(usuario_input, senha_input)
+                if oficina:
+                    st.session_state["oficina_autenticada"] = oficina if isinstance(oficina, list) else oficina
+                    st.success("🎉 Bem-vindo ao sistema!")
+                    st.rerun()
+                else:
+                    st.error("❌ Credenciais incorretas!")
+
+    with aba_teste:
+        st.info("🚀 Crie sua conta agora e teste todas as ferramentas gratuitamente por **10 dias** sem compromisso!")
+        with st.form("form_auto_cadastro_trial", clear_on_submit=True):
+            novo_nome_ofi = st.text_input("Nome da Sua Oficina", placeholder="Ex: Oficina Silva Motos")
+            novo_user_ofi = st.text_input("Escolha um Usuário de Acesso (sem espaços)", placeholder="Ex: silvamoto")
+            nova_senha_ofi = st.text_input("Crie uma Senha", type="password")
+            conf_senha_ofi = st.text_input("Confirme a Senha", type="password")
+            
+            if st.form_submit_button("🎁 Criar Conta e Começar Teste Grátis", use_container_width=True):
+                u_limpo = novo_user_ofi.strip().lower().replace(" ", "")
+                n_limpo = novo_nome_ofi.strip()
+                if not n_limpo or not u_limpo or not nova_senha_ofi:
+                    st.warning("⚠️ Preencha todos os campos para criar sua conta.")
+                elif u_limpo == "admin":
+                    st.error("❌ Este nome de usuário é reservado.")
+                elif nova_senha_ofi != conf_senha_ofi:
+                    st.error("❌ As senhas digitadas não coincidem.")
+                else:
+                    existentes = db.listar_todas_oficinas() or []
+                    if any(str(o.get("usuario", "")).lower() == u_limpo for o in existentes):
+                        st.error("❌ Esse usuário já está em uso. Escolha outro nome de usuário.")
+                    else:
+                        if db.cadastrar_oficina(n_limpo, u_limpo, nova_senha_ofi):
+                            st.success(f"🎉 Conta **{n_limpo}** criada com sucesso! Acesse a aba **🔑 Entrar no Sistema** ao lado com o usuário `{u_limpo}` para começar seus 10 dias grátis.")
+                        else:
+                            st.error("❌ Erro ao criar conta. Tente novamente em instantes.")
     st.stop()
 
 # ----------------- TELA MESTRE DO ADMINISTRADOR -----------------
