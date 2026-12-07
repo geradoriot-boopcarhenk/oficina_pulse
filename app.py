@@ -302,38 +302,25 @@ if st.session_state["modo_admin"]:
     st.markdown("### 🏢 Clientes / Oficinas de Motos Ativas no Banco")
     
     oficinas_cadastradas = db.listar_todas_oficinas()
-    if oficinas_cadastradas:
-        with st.expander("🖼️ Atualizar Logomarca de uma Oficina"):
-            dict_ofis = {f"{o['nome_oficina']} ({o['usuario']})": o['id'] for o in oficinas_cadastradas}
-            ofi_sel = st.selectbox("Selecione a Oficina", list(dict_ofis.keys()))
-            arq_logo_adm = st.file_uploader("Envie a logo (PNG/JPG)", type=["png", "jpg", "jpeg"], key="up_logo_adm")
-            if arq_logo_adm and st.button("Salvar Logomarca da Oficina"):
-                img_b64 = base64.b64encode(arq_logo_adm.read()).decode("utf-8")
-                if db.salvar_logomarca_oficina(dict_ofis[ofi_sel], img_b64):
-                    st.success("✅ Logomarca atualizada com sucesso!")
-                    st.rerun()
-                else:
-                    st.error("❌ Erro ao salvar logomarca no Supabase.")
-
     with st.expander("💰 Alterar Valor da Mensalidade (Cobrança Pix Asaas)"):
         if oficinas_cadastradas:
             mapa_ofi_val = {f"{o['nome_oficina']} (Atual: R$ {float(o.get('valor_mensalidade') or 99.90):.2f})": o for o in oficinas_cadastradas}
-            ofi_sel_v = st.selectbox("Selecione a Oficina", list(mapa_ofi_val.keys()), key=f"sel_val_{app_file}")
+            ofi_sel_v = st.selectbox("Selecione a Oficina", list(mapa_ofi_val.keys()), key="sel_val_app.py")
             o_val_obj = mapa_ofi_val[ofi_sel_v]
-            with st.form(f"form_val_mensal_{app_file}"):
+            with st.form("form_val_mensal_app.py"):
                 novo_v = st.number_input("Novo Valor Mensal (R$)", min_value=5.0, value=float(o_val_obj.get("valor_mensalidade") or 99.90), step=5.0, format="%.2f")
                 if st.form_submit_button("💾 Salvar Novo Valor"):
                     if db.atualizar_valor_mensalidade(o_val_obj["id"], novo_v):
                         st.success(f"✅ Mensalidade de '{o_val_obj['nome_oficina']}' atualizada para R$ {novo_v:.2f}!")
                         st.rerun()
                     else:
-                        st.error("❌ Erro ao salvar valor (verifique se a coluna valor_mensalidade existe no Supabase).")
+                        st.error("❌ Erro ao salvar valor no Supabase.")
 
+    if oficinas_cadastradas:
         for ofi in oficinas_cadastradas:
             col_nome, col_user, col_status, col_acao = st.columns([2, 1.5, 1.3, 1.5])
             col_nome.write(f"🏢 **{ofi['nome_oficina']}**")
             col_user.write(f"👤 Usuário: `{ofi['usuario']}`")
-            
             val_ativo = ofi.get('ativo')
             if val_ativo is True:
                 col_status.markdown("🟢 **Ativo**")
