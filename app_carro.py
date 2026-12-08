@@ -218,6 +218,21 @@ st.markdown("""
 import database_carro as db
 import pandas as pd
 import base64
+
+def _comprimir_logo_bytes(file_bytes):
+    try:
+        from PIL import Image
+        import io
+        im = Image.open(io.BytesIO(file_bytes))
+        if im.mode not in ("RGBA", "RGB"):
+            im = im.convert("RGBA")
+        im.thumbnail((300, 300), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, format="PNG", optimize=True)
+        return buf.getvalue()
+    except Exception:
+        return file_bytes
+
 import re
 
 st.set_page_config(page_title="Oficina Mecânica Automotiva", page_icon="🚗", layout="wide")
@@ -338,7 +353,7 @@ if st.session_state["modo_admin"]:
             if arq_logo is not None:
                 st.image(arq_logo, width=180, caption="Pré-visualização")
                 if st.button("💾 Salvar Logomarca da Oficina", key="btn_save_logo_app_carro.py", use_container_width=True):
-                    b64_str = base64.b64encode(arq_logo.getvalue()).decode("utf-8")
+                    b64_str = base64.b64encode(_comprimir_logo_bytes(arq_logo.getvalue())).decode("utf-8")
                     if db.atualizar_logo_oficina(mapa_logo[ofi_logo_sel], b64_str):
                         st.success("✅ Logomarca atualizada com sucesso!")
                         st.rerun()

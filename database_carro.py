@@ -34,7 +34,7 @@ def cadastrar_nova_oficina(nome, usuario, senha):
     senha_hash = bcrypt.hashpw(senha.encode('utf-8'), sal).decode('utf-8')
     
     dados = {"nome_oficina": nome, "usuario": usuario, "senha": senha_hash, "status_pagamento": "Ativo"}
-    res = requests.post(url, headers=HEADERS, json=dados)
+    res = st.cache_data.clear(); requests.post(url, headers=HEADERS, json=dados)
     return res.status_code == 201
 
 def obter_status_assinatura(oficina_id):
@@ -53,7 +53,7 @@ def listar_todas_oficinas():
 def salvar_logomarca_oficina(oficina_id, imagem_base64):
     url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
     dados = {"logomarca_base64": imagem_base64}
-    res = requests.patch(url, headers=HEADERS, json=dados)
+    res = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json=dados)
     return res.status_code == 200
 
 def obter_logomarca_oficina(oficina_id):
@@ -63,6 +63,7 @@ def obter_logomarca_oficina(oficina_id):
         return res.json()[0].get('logomarca_base64')
     return None
 
+@st.cache_data(ttl=20, show_spinner=False)
 def listar_pecas_estoque(oficina_id):
     url = f"{SUPABASE_URL}/rest/v1/estoque_pecas?oficina_id=eq.{oficina_id}&select=*"
     res = requests.get(url, headers=HEADERS)
@@ -77,9 +78,10 @@ def cadastrar_peca_estoque(oficina_id, nome, qtd, custo, venda):
         "preco_custo": float(custo),
         "preco_venda": float(venda)
     }
-    res = requests.post(url, headers=HEADERS, json=dados)
+    res = st.cache_data.clear(); requests.post(url, headers=HEADERS, json=dados)
     return res.status_code == 201
 
+@st.cache_data(ttl=20, show_spinner=False)
 def listar_clientes(oficina_id):
     url = f"{SUPABASE_URL}/rest/v1/clientes?oficina_id=eq.{oficina_id}&select=*"
     res = requests.get(url, headers=HEADERS)
@@ -88,7 +90,7 @@ def listar_clientes(oficina_id):
 def cadastrar_cliente(nome, telephone, cpf, oficina_id):
     url = f"{SUPABASE_URL}/rest/v1/clientes"
     dados = {"nome": nome, "telefone": telephone, "cpf": cpf, "oficina_id": oficina_id}
-    res = requests.post(url, headers=HEADERS, json=dados)
+    res = st.cache_data.clear(); requests.post(url, headers=HEADERS, json=dados)
     return res.status_code == 201
 
 def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra, oficina_id=None):
@@ -98,9 +100,10 @@ def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra, oficina_id=Non
         "descricao_problema": f"{descricao} | Mão de Obra: R$ {valor_mao_de_obra:.2f}",
         "status": "Pendente"
     }
-    res = requests.post(url, headers=HEADERS, json=dados)
+    res = st.cache_data.clear(); requests.post(url, headers=HEADERS, json=dados)
     return res.status_code == 201
 
+@st.cache_data(ttl=20, show_spinner=False)
 def listar_ordens_servico():
     url = f"{SUPABASE_URL}/rest/v1/ordens_servico?select=*,clientes(nome,telefone,cpf)"
     res = requests.get(url, headers=HEADERS)
@@ -109,7 +112,7 @@ def listar_ordens_servico():
 def atualizar_status_os(os_id, novo_status, oficina_id=None):
     url = f"{SUPABASE_URL}/rest/v1/ordens_servico?id=eq.{os_id}"
     dados = {"status": novo_status}
-    requests.patch(url, headers=HEADERS, json=dados)
+    st.cache_data.clear(); requests.patch(url, headers=HEADERS, json=dados)
     
     if novo_status == 'Concluído' and oficina_id:
         url_os = f"{SUPABASE_URL}/rest/v1/ordens_servico?id=eq.{os_id}&select=descricao_problema"
@@ -129,7 +132,7 @@ def atualizar_status_os(os_id, novo_status, oficina_id=None):
                         nova_qtd = max(0, int(qtd_banco) - qtd_usada)
                         url_update = f"{SUPABASE_URL}/rest/v1/estoque_pecas?id=eq.{p['id']}"
                         campo_qtd = 'quantidade' if 'quantidade' in p else 'quantidade_atual'
-                        requests.patch(url_update, headers=HEADERS, json={campo_qtd: int(nova_qtd)})
+                        st.cache_data.clear(); requests.patch(url_update, headers=HEADERS, json={campo_qtd: int(nova_qtd)})
                         break
 
 def contar_os_por_status(status):
@@ -156,9 +159,9 @@ def atualizar_peca_estoque(peca_id, nova_qtd, novo_custo, novo_venda):
         "preco_custo": float(novo_custo),
         "preco_venda": float(novo_venda)
     }
-    res = requests.patch(url, headers=HEADERS, json=dados)
+    res = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json=dados)
     if res.status_code not in (200, 204):
-        res_alt = requests.patch(url, headers=HEADERS, json={
+        res_alt = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={
             "quantidade": int(nova_qtd),
             "preco_custo": float(novo_custo),
             "preco_venda": float(novo_venda)
@@ -169,39 +172,39 @@ def atualizar_peca_estoque(peca_id, nova_qtd, novo_custo, novo_venda):
 def atualizar_cliente(cliente_id, nome, telefone, cpf):
     url = f"{SUPABASE_URL}/rest/v1/clientes?id=eq.{cliente_id}"
     dados = {"nome": nome, "telefone": telefone, "cpf": cpf}
-    res = requests.patch(url, headers=HEADERS, json=dados)
+    res = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json=dados)
     return res.status_code in (200, 204)
 
 def excluir_cliente(cliente_id):
     url = f"{SUPABASE_URL}/rest/v1/clientes?id=eq.{cliente_id}"
-    res = requests.delete(url, headers=HEADERS)
+    res = st.cache_data.clear(); requests.delete(url, headers=HEADERS)
     return res.status_code in (200, 204)
 
 def alterar_status_oficina(oficina_id, novo_ativo):
     url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
-    res = requests.patch(url, headers=HEADERS, json={"ativo": bool(novo_ativo)})
+    res = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={"ativo": bool(novo_ativo)})
     if res.status_code in (200, 204):
         return True, ""
     status_str = "Ativo" if novo_ativo else "Bloqueado"
-    res2 = requests.patch(url, headers=HEADERS, json={"status_assinatura": status_str})
+    res2 = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={"status_assinatura": status_str})
     if res2.status_code in (200, 204):
         return True, ""
     return False, f"({res.status_code}) {res.text} | ({res2.status_code}) {res2.text}"
 
 def salvar_payment_id_oficina(oficina_id, payment_id):
     url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
-    res = requests.patch(url, headers=HEADERS, json={"asaas_payment_id": payment_id})
+    res = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={"asaas_payment_id": payment_id})
     return res.status_code in (200, 204)
 
 def atualizar_valor_mensalidade(oficina_id, novo_valor):
     url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
-    res = requests.patch(url, headers=HEADERS, json={"valor_mensalidade": float(novo_valor)})
+    res = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={"valor_mensalidade": float(novo_valor)})
     return res.status_code in (200, 204)
 
 def atualizar_logo_oficina(oficina_id, logo_base64):
     url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
-    res = requests.patch(url, headers=HEADERS, json={"logo_base64": logo_base64})
+    res = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={"logo_base64": logo_base64})
     if res.status_code in (200, 204):
         return True
-    res2 = requests.patch(url, headers=HEADERS, json={"logo": logo_base64})
+    res2 = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={"logo": logo_base64})
     return res2.status_code in (200, 204)
