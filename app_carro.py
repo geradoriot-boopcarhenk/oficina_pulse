@@ -329,6 +329,24 @@ if st.session_state["modo_admin"]:
     
     st.markdown("### 🏢 Clientes / Oficinas de Carros Ativas no Banco")
     
+    with st.expander("🖼️ Atualizar Logomarca de uma Oficina"):
+        lista_ofi_logo = db.listar_todas_oficinas() or []
+        if lista_ofi_logo:
+            mapa_logo = {f"{o['nome_oficina']} ({o['usuario']})": o["id"] for o in lista_ofi_logo}
+            ofi_logo_sel = st.selectbox("Selecione a Oficina", list(mapa_logo.keys()), key="sel_logo_app_carro.py")
+            arq_logo = st.file_uploader("Escolha a imagem da logomarca (PNG ou JPG)", type=["png", "jpg", "jpeg"], key="up_logo_app_carro.py")
+            if arq_logo is not None:
+                st.image(arq_logo, width=180, caption="Pré-visualização")
+                if st.button("💾 Salvar Logomarca da Oficina", key="btn_save_logo_app_carro.py", use_container_width=True):
+                    b64_str = base64.b64encode(arq_logo.getvalue()).decode("utf-8")
+                    if db.atualizar_logo_oficina(mapa_logo[ofi_logo_sel], b64_str):
+                        st.success("✅ Logomarca atualizada com sucesso!")
+                        st.rerun()
+                    else:
+                        st.error("❌ Erro ao salvar logomarca no Supabase.")
+        else:
+            st.info("Nenhuma oficina cadastrada ainda.")
+
     oficinas_cadastradas = db.listar_todas_oficinas()
     with st.expander("💰 Alterar Valor da Mensalidade (Cobrança Pix Asaas)"):
         if oficinas_cadastradas:

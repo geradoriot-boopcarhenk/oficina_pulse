@@ -197,3 +197,11 @@ def atualizar_valor_mensalidade(oficina_id, novo_valor):
     url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
     res = requests.patch(url, headers=HEADERS, json={"valor_mensalidade": float(novo_valor)})
     return res.status_code in (200, 204)
+
+def atualizar_logo_oficina(oficina_id, logo_base64):
+    url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
+    res = requests.patch(url, headers=HEADERS, json={"logo_base64": logo_base64})
+    if res.status_code in (200, 204):
+        return True
+    res2 = requests.patch(url, headers=HEADERS, json={"logo": logo_base64})
+    return res2.status_code in (200, 204)
