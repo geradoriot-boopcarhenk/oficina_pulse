@@ -290,6 +290,7 @@ if not st.session_state["oficina_autenticada"] and not st.session_state["modo_ad
         st.info("🚀 Crie sua conta agora e teste todas as ferramentas gratuitamente por **10 dias** sem compromisso!")
         with st.form("form_auto_cadastro_trial_carro", clear_on_submit=True):
             novo_nome_ofi = st.text_input("Nome da Sua Oficina", placeholder="Ex: Auto Center Silva")
+            novo_wa_ofi = st.text_input("WhatsApp do Responsável (com DDD)", placeholder="Ex: 85999999999")
             novo_user_ofi = st.text_input("Escolha um Usuário de Acesso (sem espaços)", placeholder="Ex: silvaauto")
             nova_senha_ofi = st.text_input("Crie uma Senha", type="password")
             conf_senha_ofi = st.text_input("Confirme a Senha", type="password")
@@ -308,7 +309,7 @@ if not st.session_state["oficina_autenticada"] and not st.session_state["modo_ad
                     if any(str(o.get("usuario", "")).lower() == u_limpo for o in existentes):
                         st.error("❌ Esse usuário já está em uso. Escolha outro nome de usuário.")
                     else:
-                        if db.cadastrar_oficina(n_limpo, u_limpo, nova_senha_ofi):
+                        if db.cadastrar_oficina(n_limpo, u_limpo, nova_senha_ofi, novo_wa_ofi.strip()):
                             st.success(f"🎉 Conta **{n_limpo}** criada com sucesso! Acesse a aba **🔑 Entrar no Sistema** ao lado com o usuário `{u_limpo}` para começar seus 10 dias grátis.")
                         else:
                             st.error("❌ Erro ao criar conta. Tente novamente em instantes.")
@@ -381,7 +382,11 @@ if st.session_state["modo_admin"]:
         for ofi in oficinas_cadastradas:
             col_nome, col_user, col_status, col_acao = st.columns([2, 1.5, 1.3, 1.5])
             col_nome.write(f"🏢 **{ofi['nome_oficina']}**")
-            col_user.write(f"👤 Usuário: `{ofi['usuario']}`")
+            col_user.write(f"👤 `{ofi['usuario']}`")
+            wa_dono = "".join(filter(str.isdigit, str(ofi.get("whatsapp_dono", ""))))
+            if wa_dono:
+                wa_link_dono = f"https://wa.me{wa_dono}" if not wa_dono.startswith("55") else f"https://wa.me{wa_dono}"
+                col_user.markdown(f"[📲 WhatsApp]({wa_link_dono})")
             val_ativo = ofi.get('ativo')
             if val_ativo is True:
                 col_status.markdown("🟢 **Ativo**")
@@ -577,6 +582,27 @@ if escolha == "Painel Geral":
         st.markdown("#### 📈 Desempenho Financeiro")
         df_grafico = pd.DataFrame([{"Mês": "Outubro", "Faturamento (R$)": faturamento_atual}])
         st.bar_chart(df_grafico, x="Mês", y="Faturamento (R$)")
+
+
+    st.write("---")
+    with st.expander("📥 Exportar Backup de Segurança (Planilha CSV)"):
+        st.caption("Baixe uma cópia completa dos seus clientes, estoque e ordens de serviço para abrir no Excel.")
+        b_col1, b_col2, b_col3 = st.columns(3)
+        
+        c_bkp = db.listar_clientes(oficina_id) or []
+        if c_bkp:
+            csv_cli = pd.DataFrame(c_bkp).to_csv(index=False).encode("utf-8-sig")
+            b_col1.download_button("📄 Backup Clientes", csv_cli, f"backup_clientes_{nome_oficina_ativa}.csv", "text/csv", use_container_width=True)
+            
+        p_bkp = db.listar_pecas_estoque(oficina_id) or []
+        if p_bkp:
+            csv_pec = pd.DataFrame(p_bkp).to_csv(index=False).encode("utf-8-sig")
+            b_col2.download_button("📦 Backup Estoque", csv_pec, f"backup_estoque_{nome_oficina_ativa}.csv", "text/csv", use_container_width=True)
+            
+        o_bkp = db.listar_ordens_servico(oficina_id) or []
+        if o_bkp:
+            csv_os = pd.DataFrame(o_bkp).to_csv(index=False).encode("utf-8-sig")
+            b_col3.download_button("🔧 Backup Ordens (OS)", csv_os, f"backup_os_{nome_oficina_ativa}.csv", "text/csv", use_container_width=True)
 
 elif escolha == "Clientes & Carros":
     st.markdown("### 📝 Cadastro de Cliente Proprietário e Veículo")

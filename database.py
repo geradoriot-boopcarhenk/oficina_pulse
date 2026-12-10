@@ -39,7 +39,7 @@ def cadastrar_nova_oficina(nome, usuario, senha):
     sal = bcrypt.gensalt()
     senha_hash = bcrypt.hashpw(senha.encode('utf-8'), sal).decode('utf-8')
     
-    dados = {"nome_oficina": nome, "usuario": usuario, "senha": senha_hash}
+    dados = {"nome_oficina": nome, "usuario": usuario, "whatsapp_dono": whatsapp_dono, "senha": senha_hash}
     res = st.cache_data.clear(); requests.post(url, headers=HEADERS, json=dados)
     if res.status_code not in [200, 201]:
         st.error(f"Detalhe do Supabase ({res.status_code}): {res.text}")
@@ -229,3 +229,33 @@ def atualizar_logo_oficina(oficina_id, logo_base64):
         return True
     res2 = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={"logo": logo_base64})
     return res2.status_code in (200, 204)
+
+def listar_leads():
+    url = f"{SUPABASE_URL}/rest/v1/leads_prospeccao?select=*&order=created_at.desc"
+    res = requests.get(url, headers=HEADERS)
+    return res.json() if res.status_code == 200 else []
+
+def cadastrar_lead(nome_oficina, bairro_cidade, whatsapp, observacao=""):
+    st.cache_data.clear()
+    url = f"{SUPABASE_URL}/rest/v1/leads_prospeccao"
+    dados = {
+        "nome_oficina": nome_oficina,
+        "bairro_cidade": bairro_cidade,
+        "whatsapp": whatsapp,
+        "status": "Novo Lead",
+        "observacao": observacao
+    }
+    res = requests.post(url, headers=HEADERS, json=dados)
+    return res.status_code in (200, 201)
+
+def atualizar_status_lead(lead_id, novo_status):
+    st.cache_data.clear()
+    url = f"{SUPABASE_URL}/rest/v1/leads_prospeccao?id=eq.{lead_id}"
+    res = requests.patch(url, headers=HEADERS, json={"status": novo_status})
+    return res.status_code in (200, 204)
+
+def excluir_lead(lead_id):
+    st.cache_data.clear()
+    url = f"{SUPABASE_URL}/rest/v1/leads_prospeccao?id=eq.{lead_id}"
+    res = requests.delete(url, headers=HEADERS)
+    return res.status_code in (200, 204)

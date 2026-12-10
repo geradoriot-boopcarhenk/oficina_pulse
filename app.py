@@ -292,6 +292,7 @@ if not st.session_state["oficina_autenticada"] and not st.session_state["modo_ad
         st.info("🚀 Crie sua conta agora e teste todas as ferramentas gratuitamente por **10 dias** sem compromisso!")
         with st.form("form_auto_cadastro_trial", clear_on_submit=True):
             novo_nome_ofi = st.text_input("Nome da Sua Oficina", placeholder="Ex: Oficina Silva Motos")
+            novo_wa_ofi = st.text_input("WhatsApp do Responsável (com DDD)", placeholder="Ex: 85999999999")
             novo_user_ofi = st.text_input("Escolha um Usuário de Acesso (sem espaços)", placeholder="Ex: silvamoto")
             nova_senha_ofi = st.text_input("Crie uma Senha", type="password")
             conf_senha_ofi = st.text_input("Confirme a Senha", type="password")
@@ -310,7 +311,7 @@ if not st.session_state["oficina_autenticada"] and not st.session_state["modo_ad
                     if any(str(o.get("usuario", "")).lower() == u_limpo for o in existentes):
                         st.error("❌ Esse usuário já está em uso. Escolha outro nome de usuário.")
                     else:
-                        if db.cadastrar_oficina(n_limpo, u_limpo, nova_senha_ofi):
+                        if db.cadastrar_oficina(n_limpo, u_limpo, nova_senha_ofi, novo_wa_ofi.strip()):
                             st.success(f"🎉 Conta **{n_limpo}** criada com sucesso! Acesse a aba **🔑 Entrar no Sistema** ao lado com o usuário `{u_limpo}` para começar seus 10 dias grátis.")
                         else:
                             st.error("❌ Erro ao criar conta. Tente novamente em instantes.")
@@ -383,7 +384,11 @@ if st.session_state["modo_admin"]:
         for ofi in oficinas_cadastradas:
             col_nome, col_user, col_status, col_acao = st.columns([2, 1.5, 1.3, 1.5])
             col_nome.write(f"🏢 **{ofi['nome_oficina']}**")
-            col_user.write(f"👤 Usuário: `{ofi['usuario']}`")
+            col_user.write(f"👤 `{ofi['usuario']}`")
+            wa_dono = "".join(filter(str.isdigit, str(ofi.get("whatsapp_dono", ""))))
+            if wa_dono:
+                wa_link_dono = f"https://wa.me{wa_dono}" if not wa_dono.startswith("55") else f"https://wa.me{wa_dono}"
+                col_user.markdown(f"[📲 WhatsApp]({wa_link_dono})")
             val_ativo = ofi.get('ativo')
             if val_ativo is True:
                 col_status.markdown("🟢 **Ativo**")
@@ -425,6 +430,56 @@ if st.session_state["modo_admin"]:
                         st.error(f'Erro: {erro}')
     else:
         st.info("Nenhuma oficina registrada no banco de dados ainda.")
+    st.write("---")
+    with st.expander("🎯 CRM de Prospecção (Leads do Google Maps / WhatsApp)", expanded=False):
+        with st.form("form_novo_lead_app.py", clear_on_submit=True):
+            c_l1, c_l2, c_l3 = st.columns([2, 1.5, 1.5])
+            l_nome = c_l1.text_input("Nome da Oficina", placeholder="Ex: Oficina Central")
+            l_local = c_l2.text_input("Bairro / Cidade", placeholder="Ex: Barra do Ceará")
+            l_wa = c_l3.text_input("WhatsApp com DDD", placeholder="Ex: 85999999999")
+            l_obs = st.text_input("Observação (Opcional)", placeholder="Ex: Peguei no Google Maps, usa caderno")
+            if st.form_submit_button("➕ Adicionar Lead na Lista", use_container_width=True):
+                if l_nome.strip():
+                    if db.cadastrar_lead(l_nome.strip(), l_local.strip(), "".join(filter(str.isdigit, l_wa)), l_obs.strip()):
+                        st.success(f"✅ Lead '{l_nome}' adicionado!")
+                        st.rerun()
+                    else:
+                        st.error("❌ Erro ao salvar lead (verifique se a tabela leads_prospeccao foi criada no Supabase).")
+                else:
+                    st.warning("⚠️ Informe o nome da oficina.")
+
+        leads_lista = db.listar_leads() or []
+        if leads_lista:
+            st.caption(f"Total de leads mapeados: **{len(leads_lista)}**")
+            for ld in leads_lista:
+                lc1, lc2, lc3, lc4 = st.columns([2, 1.5, 1.5, 1.2])
+                lc1.markdown(f"**{ld.get('nome_oficina', '')}**  
+📍 {ld.get('bairro_cidade') or 'N/I'}")
+                
+                tel_ld = "".join(filter(str.isdigit, str(ld.get("whatsapp", ""))))
+                if tel_ld:
+                    tel_full = f"55{tel_ld}" if not tel_ld.startswith("55") else tel_ld
+                    msg_1 = f"Olá, tudo bem? Aqui é o Henrique! Vi a {ld.get('nome_oficina')} no Google Maps. Vocês ainda controlam as ordens de serviço das motos no papel ou já usam algum sistema no celular?"
+                    msg_2 = f"Show! Criei um sistema simples que roda no celular e gera OS em PDF com sua logo. Liberei 10 dias grátis para você testar sem compromisso: https://streamlit.app"
+                    lk1 = f"https://wa.me{tel_full}?text={urllib.parse.quote(msg_1)}"
+                    lk2 = f"https://wa.me{tel_full}?text={urllib.parse.quote(msg_2)}"
+                    lc2.markdown(f"[1️⃣ Quebra-Gelo]({lk1}) | [2️⃣ Link Teste]({lk2})")
+                else:
+                    lc2.write("Sem WhatsApp")
+
+                opcoes_st = ["Novo Lead", "1️⃣ Abordado", "💬 Respondeu", "🎁 Em Teste 10d", "✅ Assinante", "❌ Sem Interesse"]
+                st_atual = ld.get("status") if ld.get("status") in opcoes_st else "Novo Lead"
+                novo_st_ld = lc3.selectbox("Status", opcoes_st, index=opcoes_st.index(st_atual), key=f"st_ld_{ld['id']}", label_visibility="collapsed")
+                if novo_st_ld != st_atual:
+                    db.atualizar_status_lead(ld["id"], novo_st_ld)
+                    st.rerun()
+
+                if lc4.button("🗑️", key=f"del_ld_{ld['id']}", help="Remover lead"):
+                    db.excluir_lead(ld["id"])
+                    st.rerun()
+        else:
+            st.info("Nenhum lead cadastrado ainda. Adicione acima as oficinas que encontrar no Google Maps!")
+
     st.stop()
 
 # ----------------- FLUXO DO CLIENTE (OFICINA DE MOTOS) -----------------
@@ -572,6 +627,27 @@ if escolha == "Painel Geral":
     col1.metric("OS em Andamento", os_andamento)
     faturamento_atual = db.obter_totais_financeiros()
     col2.metric("Faturamento Mensal", f"R$ {faturamento_mes:.2f}")
+
+
+    st.write("---")
+    with st.expander("📥 Exportar Backup de Segurança (Planilha CSV)"):
+        st.caption("Baixe uma cópia completa dos seus clientes, estoque e ordens de serviço para abrir no Excel.")
+        b_col1, b_col2, b_col3 = st.columns(3)
+        
+        c_bkp = db.listar_clientes(oficina_id) or []
+        if c_bkp:
+            csv_cli = pd.DataFrame(c_bkp).to_csv(index=False).encode("utf-8-sig")
+            b_col1.download_button("📄 Backup Clientes", csv_cli, f"backup_clientes_{nome_oficina_ativa}.csv", "text/csv", use_container_width=True)
+            
+        p_bkp = db.listar_pecas_estoque(oficina_id) or []
+        if p_bkp:
+            csv_pec = pd.DataFrame(p_bkp).to_csv(index=False).encode("utf-8-sig")
+            b_col2.download_button("📦 Backup Estoque", csv_pec, f"backup_estoque_{nome_oficina_ativa}.csv", "text/csv", use_container_width=True)
+            
+        o_bkp = db.listar_ordens_servico(oficina_id) or []
+        if o_bkp:
+            csv_os = pd.DataFrame(o_bkp).to_csv(index=False).encode("utf-8-sig")
+            b_col3.download_button("🔧 Backup Ordens (OS)", csv_os, f"backup_os_{nome_oficina_ativa}.csv", "text/csv", use_container_width=True)
 
 elif escolha == "Clientes & Motos":
     st.markdown("### 📝 Cadastro de Cliente Proprietário e Moto")
