@@ -428,6 +428,55 @@ if st.session_state["modo_admin"]:
                         st.error(f'Erro: {erro}')
     else:
         st.info("Nenhuma oficina registrada no banco de dados ainda.")
+    st.write("---")
+    with st.expander("🎯 CRM de Prospecção (Leads do Google Maps / WhatsApp)", expanded=False):
+        with st.form("form_novo_lead_app_carro", clear_on_submit=True):
+            c_l1, c_l2, c_l3 = st.columns([2, 1.5, 1.5])
+            l_nome = c_l1.text_input("Nome da Oficina", placeholder="Ex: Auto Center Silva")
+            l_local = c_l2.text_input("Bairro / Cidade", placeholder="Ex: Barra do Ceará")
+            l_wa = c_l3.text_input("WhatsApp com DDD", placeholder="Ex: 85999999999")
+            l_obs = st.text_input("Observação (Opcional)", placeholder="Ex: Peguei no Google Maps, usa caderno")
+            if st.form_submit_button("➕ Adicionar Lead na Lista", use_container_width=True):
+                if l_nome.strip():
+                    if db.cadastrar_lead(l_nome.strip(), l_local.strip(), "".join(filter(str.isdigit, l_wa)), l_obs.strip()):
+                        st.success(f"✅ Lead '{l_nome}' adicionado!")
+                        st.rerun()
+                    else:
+                        st.error("❌ Erro ao salvar lead (verifique se a tabela leads_prospeccao foi criada no Supabase).")
+                else:
+                    st.warning("⚠️ Informe o nome da oficina.")
+
+        leads_lista = db.listar_leads() or []
+        if leads_lista:
+            st.caption(f"Total de leads mapeados: **{len(leads_lista)}**")
+            for ld in leads_lista:
+                lc1, lc2, lc3, lc4 = st.columns([2, 1.5, 1.5, 1.2])
+                lc1.markdown(f"**{ld.get('nome_oficina', '')}**  \n📍 {ld.get('bairro_cidade') or 'N/I'}")
+                
+                tel_ld = "".join(filter(str.isdigit, str(ld.get("whatsapp", ""))))
+                if tel_ld:
+                    tel_full = f"55{tel_ld}" if not tel_ld.startswith("55") else tel_ld
+                    msg_1 = f"Olá, tudo bem? Aqui é o Henrique! Vi a {ld.get('nome_oficina')} no Google Maps. Vocês ainda controlam as ordens de serviço dos carros no papel ou já usam algum sistema no celular?"
+                    msg_2 = f"Show! Criei um sistema simples que roda no celular e gera OS em PDF com sua logo. Liberei 10 dias grátis para você testar sem compromisso: https://streamlit.app"
+                    lk1 = f"https://wa.me{tel_full}?text={urllib.parse.quote(msg_1)}"
+                    lk2 = f"https://wa.me{tel_full}?text={urllib.parse.quote(msg_2)}"
+                    lc2.markdown(f"[1️⃣ Quebra-Gelo]({lk1}) | [2️⃣ Link Teste]({lk2})")
+                else:
+                    lc2.write("Sem WhatsApp")
+
+                opcoes_st = ["Novo Lead", "1️⃣ Abordado", "💬 Respondeu", "🎁 Em Teste 10d", "✅ Assinante", "❌ Sem Interesse"]
+                st_atual = ld.get("status") if ld.get("status") in opcoes_st else "Novo Lead"
+                novo_st_ld = lc3.selectbox("Status", opcoes_st, index=opcoes_st.index(st_atual), key=f"st_ld_{ld['id']}", label_visibility="collapsed")
+                if novo_st_ld != st_atual:
+                    db.atualizar_status_lead(ld["id"], novo_st_ld)
+                    st.rerun()
+
+                if lc4.button("🗑️", key=f"del_ld_{ld['id']}", help="Remover lead"):
+                    db.excluir_lead(ld["id"])
+                    st.rerun()
+        else:
+            st.info("Nenhum lead cadastrado ainda. Adicione acima as oficinas que encontrar no Google Maps!")
+
     st.stop()
 
 # ----------------- FLUXO DO CLIENTE (OFICINA MECANICA) -----------------
