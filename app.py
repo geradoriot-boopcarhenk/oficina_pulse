@@ -453,8 +453,7 @@ if st.session_state["modo_admin"]:
             st.caption(f"Total de leads mapeados: **{len(leads_lista)}**")
             for ld in leads_lista:
                 lc1, lc2, lc3, lc4 = st.columns([2, 1.5, 1.5, 1.2])
-                lc1.markdown(f"**{ld.get('nome_oficina', '')}**  
-📍 {ld.get('bairro_cidade') or 'N/I'}")
+                lc1.markdown(f"**{ld.get('nome_oficina', '')}**  \n📍 {ld.get('bairro_cidade') or 'N/I'}")
                 
                 tel_ld = "".join(filter(str.isdigit, str(ld.get("whatsapp", ""))))
                 if tel_ld:
