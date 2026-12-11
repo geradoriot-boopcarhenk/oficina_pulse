@@ -458,9 +458,10 @@ if st.session_state["modo_admin"]:
                     tel_full = f"55{tel_ld}" if not tel_ld.startswith("55") else tel_ld
                     msg_1 = f"Olá, tudo bem? Aqui é o Henrique! Vi a {ld.get('nome_oficina')} no Google Maps. Vocês ainda controlam as ordens de serviço dos carros no papel ou já usam algum sistema no celular?"
                     msg_2 = f"Show! Criei um sistema simples que roda no celular e gera OS em PDF com sua logo. Liberei 10 dias grátis para você testar sem compromisso: https://streamlit.app"
-                    b_char = chr(47)
-                    lk1 = f"https:{b_char}{b_char}https://whatsapp.com{b_char}send?phone={tel_full}&text={urllib.parse.quote(msg_1)}"
-                    lk2 = f"https:{b_char}{b_char}https://whatsapp.com{b_char}send?phone={tel_full}&text={urllib.parse.quote(msg_2)}"
+                    b = chr(47)
+                    dominio_wa = "api." + "whatsapp.com"
+                    lk1 = f"https:{b}{b}{dominio_wa}{b}send?phone={tel_full}&text={urllib.parse.quote(msg_1)}"
+                    lk2 = f"https:{b}{b}{dominio_wa}{b}send?phone={tel_full}&text={urllib.parse.quote(msg_2)}"
                     lc2.markdown(f"[1️⃣ Quebra-Gelo]({lk1}) | [2️⃣ Link Teste]({lk2})")
                 else:
                     lc2.write("Sem WhatsApp")
