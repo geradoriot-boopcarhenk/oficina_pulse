@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import bcrypt
 import pandas as pd
 import requests
@@ -41,6 +41,30 @@ def verificar_senha(senha: str, senha_hash: str) -> bool:
     except Exception:
         return False
 
+def _verificar_validade_teste(loja: dict) -> dict:
+    """Se estiver em Teste e os 10 dias já passaram, bloqueia automaticamente."""
+    if loja.get("status_acesso") == "Teste" and loja.get("teste_expira_em"):
+        expira = datetime.fromisoformat(str(loja["teste_expira_em"]).replace("Z", "+00:00"))
+        if datetime.now(timezone.utc) > expira:
+            sb = get_supabase()
+            sb.table("revenda_lojas").update({"status_acesso": "Bloqueado"}).eq("id", loja["id"]).execute()
+            loja["status_acesso"] = "Bloqueado"
+    return loja
+
+def cadastrar_loja_teste(nome_loja: str, whatsapp: str, usuario: str, senha: str):
+    sb = get_supabase()
+    expira_em = (datetime.now(timezone.utc) + timedelta(days=10)).isoformat()
+    res = sb.table("revenda_lojas").insert({
+        "nome_loja": nome_loja.strip(),
+        "telefone": "".join(filter(str.isdigit, whatsapp)),
+        "usuario_acesso": usuario.strip().lower(),
+        "senha_hash": gerar_hash_senha(senha),
+        "status_acesso": "Teste",
+        "valor_mensalidade": 99.90,
+        "teste_expira_em": expira_em,
+    }).execute()
+    return res.data[0] if res.data else None
+
 def verificar_pagamento_asaas(loja: dict) -> bool:
     customer_id = loja.get("asaas_customer_id")
     if not ASAAS_API_KEY or not customer_id:
@@ -67,16 +91,19 @@ def autenticar_usuario(usuario: str, senha: str):
         return {"role": "admin", "dados": {"nome": "Administrador Mestre"}}
 
     sb = get_supabase()
+
     res_dono = sb.table("revenda_lojas").select("*").eq("usuario_acesso", usuario).execute()
     if res_dono.data:
         loja = res_dono.data[0]
         if verificar_senha(senha, loja["senha_hash"]):
+            loja = _verificar_validade_teste(loja)
             return {"role": "loja", "perfil": "dono", "dados": loja}
 
     res_vend = sb.table("revenda_lojas").select("*").eq("usuario_vendedor", usuario).execute()
     if res_vend.data:
         loja = res_vend.data[0]
         if verificar_senha(senha, loja.get("senha_vendedor_hash", "")):
+            loja = _verificar_validade_teste(loja)
             return {"role": "loja", "perfil": "vendedor", "dados": loja}
 
     return None
