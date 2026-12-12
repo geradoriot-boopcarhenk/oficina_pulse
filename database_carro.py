@@ -116,8 +116,9 @@ def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra, oficina_id=Non
     return res.status_code in (200, 201)
 
 @st.cache_data(ttl=20, show_spinner=False)
-def listar_ordens_servico():
-    url = f"{SUPABASE_URL}/rest/v1/ordens_servico?select=*,clientes(nome,telefone,cpf)"
+def listar_ordens_servico(oficina_id=None):
+    filtro = f"oficina_id=eq.{oficina_id}&" if oficina_id else ""
+    url = f"{SUPABASE_URL}/rest/v1/ordens_servico?{filtro}select=*,clientes(nome,telefone,cpf)"
     res = requests.get(url, headers=HEADERS)
     return res.json() if res.status_code == 200 else []
 
