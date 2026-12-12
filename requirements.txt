@@ -6,3 +6,5 @@ bcrypt
 fpdf2
 fpdf2
 Pillow
+supabase
+python-dotenv

@@ -1,0 +1,155 @@
+import urllib.parse
+import streamlit as st
+from revenda.database import gerar_hash_senha, get_supabase
+
+def render_admin_panel():
+    sb = get_supabase()
+
+    col_top, col_exit = st.columns([5, 1])
+    col_top.title("👑 Central do Administrador Mestre - Pulse SaaS Veículos")
+    col_top.caption("Gerencie as revendas de carros e motos, mensalidades Pix Asaas e prospecção.")
+    if col_exit.button("🚪 Sair", use_container_width=True):
+        st.session_state.clear()
+        st.rerun()
+
+    st.divider()
+
+    st.subheader("➕ Cadastrar Nova Loja / Revenda Cliente")
+    with st.form("form_nova_loja", clear_on_submit=True):
+        c1, c2, c3 = st.columns(3)
+        nome_loja = c1.text_input("Nome da Loja / Revenda")
+        usuario_acesso = c2.text_input("Usuário de Acesso").strip().lower()
+        senha_inicial = c3.text_input("Senha Inicial", type="password")
+
+        c4, c5, c6 = st.columns(3)
+        cnpj = c4.text_input("CNPJ (Opcional)")
+        telefone = c5.text_input("WhatsApp da Loja")
+        mensalidade = c6.number_input("Mensalidade (R$)", value=99.90, step=10.0)
+
+        if st.form_submit_button("Cadastrar Loja Cliente", use_container_width=True, type="primary"):
+            if nome_loja and usuario_acesso and senha_inicial:
+                try:
+                    sb.table("revenda_lojas").insert({
+                        "nome_loja": nome_loja.strip(),
+                        "usuario_acesso": usuario_acesso,
+                        "senha_hash": gerar_hash_senha(senha_inicial),
+                        "cnpj": cnpj.strip(),
+                        "telefone": telefone.strip(),
+                        "valor_mensalidade": float(mensalidade),
+                        "status_acesso": "Ativo"
+                    }).execute()
+                    st.success(f"Loja '{nome_loja}' cadastrada com sucesso!")
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Erro ao cadastrar: {e}")
+            else:
+                st.warning("Preencha Nome da Loja, Usuário e Senha Inicial.")
+
+    st.divider()
+
+    st.subheader("🏢 Lojas / Revendas Ativas no Banco")
+    lojas_res = sb.table("revenda_lojas").select("*").order("nome_loja").execute()
+    lojas = lojas_res.data
+
+    if lojas:
+        with st.expander("🖼️ Atualizar Logomarca e Dados de uma Loja"):
+            opcoes_lojas = {f"{l['nome_loja']} ({l['usuario_acesso']})": l for l in lojas}
+            loja_sel_key = st.selectbox("Selecione a Loja", list(opcoes_lojas.keys()), key="sel_logo")
+            loja_sel = opcoes_lojas[loja_sel_key]
+
+            nova_logo = st.text_input("URL da Logomarca (PNG/JPG)", value=loja_sel.get("logo_url") or "")
+            novo_end = st.text_input("Endereço Completo (sai no PDF)", value=loja_sel.get("endereco") or "")
+            novo_cnpj = st.text_input("CNPJ", value=loja_sel.get("cnpj") or "")
+
+            if st.button("Salvar Personalização da Loja"):
+                sb.table("revenda_lojas").update({
+                    "logo_url": nova_logo.strip(),
+                    "endereco": novo_end.strip(),
+                    "cnpj": novo_cnpj.strip()
+                }).eq("id", loja_sel["id"]).execute()
+                st.success("Dados e logomarca atualizados!")
+                st.rerun()
+
+        with st.expander("💰 Alterar Valor da Mensalidade e ID Asaas"):
+            opcoes_fin = {f"{l['nome_loja']} - Atual: R$ {l['valor_mensalidade']:.2f}": l for l in lojas}
+            fin_key = st.selectbox("Selecione a Loja para ajuste", list(opcoes_fin.keys()), key="sel_asaas")
+            loja_fin = opcoes_fin[fin_key]
+            c_val, c_id = st.columns(2)
+            novo_valor = c_val.number_input("Novo Valor Mensal (R$)", value=float(loja_fin["valor_mensalidade"]), step=10.0)
+            asaas_id = c_id.text_input("ID Cliente Asaas (cus_...)", value=loja_fin.get("asaas_customer_id") or "")
+            if st.button("Atualizar Configuração Financeira"):
+                sb.table("revenda_lojas").update({
+                    "valor_mensalidade": float(novo_valor),
+                    "asaas_customer_id": asaas_id.strip()
+                }).eq("id", loja_fin["id"]).execute()
+                st.success("Configuração atualizada!")
+                st.rerun()
+
+        st.write("")
+        for l in lojas:
+            col_n, col_u, col_s, col_b = st.columns([3, 2, 2, 2])
+            col_n.markdown(f"🏢 **{l['nome_loja']}**")
+            col_u.markdown(f"👤 `{l['usuario_acesso']}`")
+            ativo = l["status_acesso"] == "Ativo"
+            col_s.markdown("🟢 **Ativo**" if ativo else "🔴 **Bloqueado**")
+
+            if ativo:
+                if col_b.button("🔴 Bloquear Acesso", key=f"blk_{l['id']}", use_container_width=True):
+                    sb.table("revenda_lojas").update({"status_acesso": "Bloqueado"}).eq("id", l["id"]).execute()
+                    st.rerun()
+            else:
+                if col_b.button("🟢 Liberar Acesso", key=f"lib_{l['id']}", use_container_width=True):
+                    sb.table("revenda_lojas").update({"status_acesso": "Ativo"}).eq("id", l["id"]).execute()
+                    st.rerun()
+    else:
+        st.info("Nenhuma loja cadastrada ainda.")
+
+    st.divider()
+
+    with st.expander("🎯 CRM de Prospecção (Leads do Google Maps / WhatsApp)", expanded=True):
+        with st.form("form_crm", clear_on_submit=True):
+            c1, c2, c3 = st.columns(3)
+            lead_nome = c1.text_input("Nome da Loja / Revenda", placeholder="Ex: Auto Center Ceará")
+            lead_local = c2.text_input("Bairro / Cidade", placeholder="Ex: Barra do Ceará")
+            lead_whats = c3.text_input("WhatsApp com DDD", placeholder="Ex: 85999999999")
+            lead_obs = st.text_input("Observação (Opcional)", placeholder="Ex: Peguei no Google Maps")
+
+            if st.form_submit_button("➕ Adicionar Lead na Lista", use_container_width=True):
+                if lead_nome and lead_whats:
+                    sb.table("revenda_crm_leads").insert({
+                        "nome_loja": lead_nome.strip(),
+                        "cidade_bairro": lead_local.strip(),
+                        "whatsapp": "".join(filter(str.isdigit, lead_whats)),
+                        "observacao": lead_obs.strip(),
+                        "status_funil": "Novo"
+                    }).execute()
+                    st.success("Lead adicionado!")
+                    st.rerun()
+                else:
+                    st.warning("Informe o nome e o WhatsApp.")
+
+        leads_res = sb.table("revenda_crm_leads").select("*").order("created_at", desc=True).execute()
+        leads = leads_res.data
+        st.caption(f"Total de leads mapeados: {len(leads)}")
+
+        for ld in leads:
+            c1, c2, c3, c4 = st.columns([3, 2, 2, 2])
+            c1.markdown(f"**{ld['nome_loja']}** ({ld.get('cidade_bairro') or '-'})  \n_{ld.get('observacao') or ''}_")
+            msg = urllib.parse.quote(f"Olá! Vi a {ld['nome_loja']} e queria te mostrar nosso sistema para controle de compra, venda, lucro e garantia em PDF de carros e motos.")
+            link_wa = f"https://wa.me{ld['whatsapp']}?text={msg}"
+            c2.link_button("📲 Chamar WhatsApp", link_wa, use_container_width=True)
+
+            novo_status = c3.selectbox(
+                "Status",
+                ["Novo", "Em Contato", "Teste Grátis", "Fechado", "Perdido"],
+                index=["Novo", "Em Contato", "Teste Grátis", "Fechado", "Perdido"].index(ld.get("status_funil", "Novo")),
+                key=f"st_{ld['id']}",
+                label_visibility="collapsed"
+            )
+            if novo_status != ld.get("status_funil"):
+                sb.table("revenda_crm_leads").update({"status_funil": novo_status}).eq("id", ld["id"]).execute()
+                st.rerun()
+
+            if c4.button("🗑️ Remover", key=f"del_ld_{ld['id']}", use_container_width=True):
+                sb.table("revenda_crm_leads").delete().eq("id", ld["id"]).execute()
+                st.rerun()
