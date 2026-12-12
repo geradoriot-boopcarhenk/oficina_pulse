@@ -119,3 +119,41 @@ def get_svg_auto_moto(width: int = 64) -> str:
       <circle cx="105" cy="66" r="9" fill="#0b0e14" stroke="#f8fafc" stroke-width="2.5"/>
     </svg>
     """
+
+def get_svg_moto(width: int = 64) -> str:
+    return f"""
+    <svg width="{width}" height="{int(width*0.6)}" viewBox="0 0 140 84" fill="none" xmlns="http://w3.org">
+      <defs>
+        <linearGradient id="redMoto" x1="0" y1="0" x2="140" y2="84" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#f87171"/>
+          <stop offset="100%" stop-color="#dc2626"/>
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="60" r="14" fill="#0b0e14" stroke="#f8fafc" stroke-width="3"/>
+      <circle cx="32" cy="60" r="5" fill="#ef4444"/>
+      <circle cx="108" cy="60" r="14" fill="#0b0e14" stroke="#f8fafc" stroke-width="3"/>
+      <circle cx="108" cy="60" r="5" fill="#ef4444"/>
+      <path d="M32 60 L54 38 L82 38 L108 60" stroke="url(#redMoto)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M46 30 L74 30 L88 20 L100 22" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M58 48 L82 48" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    """
+
+def get_svg_carro(width: int = 68) -> str:
+    return f"""
+    <svg width="{width}" height="{int(width*0.52)}" viewBox="0 0 150 78" fill="none" xmlns="http://w3.org">
+      <defs>
+        <linearGradient id="redCar" x1="0" y1="0" x2="150" y2="78" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#f87171"/>
+          <stop offset="100%" stop-color="#dc2626"/>
+        </linearGradient>
+      </defs>
+      <path d="M16 48 L30 26 C35 20 42 18 50 18 L92 18 C100 18 107 21 112 28 L125 41 L140 44 C144 45 146 49 146 54 L146 58 L10 58 L10 53 C10 49 12 48 16 48 Z" fill="#f8fafc" fill-opacity="0.12" stroke="#f8fafc" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M36 29 L50 22 L90 22 L103 30 Z" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"/>
+      <path d="M8 58 L148 58" stroke="url(#redCar)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="38" cy="58" r="11" fill="#0b0e14" stroke="url(#redCar)" stroke-width="3"/>
+      <circle cx="38" cy="58" r="4" fill="#e2e8f0"/>
+      <circle cx="116" cy="58" r="11" fill="#0b0e14" stroke="url(#redCar)" stroke-width="3"/>
+      <circle cx="116" cy="58" r="4" fill="#e2e8f0"/>
+    </svg>
+    """

@@ -237,6 +237,8 @@ def _comprimir_logo_bytes(file_bytes):
 import re
 
 st.set_page_config(page_title="Oficina Mecânica de Motos", page_icon="🏍️", layout="wide")
+from revenda.ui_theme import aplicar_tema_pro, get_svg_moto
+aplicar_tema_pro()
 
 def formatar_cpf(cpf):
     nums = re.sub(r'\D', '', cpf)
@@ -266,7 +268,14 @@ if not st.session_state["oficina_autenticada"] and not st.session_state["modo_ad
     st.markdown("<h1 style='text-align: center; color: #EA580C;'>🏍️ Oficina Pulse - Portal de Assinantes</h1>", unsafe_allow_html=True)
     st.write("---")
     
-    st.markdown("### 🔑 Acessar Sistema Privado")
+    st.markdown(f"""
+        <div class="login-header">
+            {get_svg_moto(86)}<br>
+            <div class="login-badge">PLATAFORMA DE GESTÃO</div>
+            <h1 class="login-title">Acessar Sistema Privado</h1>
+            <p class="login-sub">Pulse SaaS Motos — Ordens de Serviço, Peças e Financeiro</p>
+        </div>
+        """, unsafe_allow_html=True)
     aba_entrar, aba_teste = st.tabs(["🔑 Entrar no Sistema", "🎁 Testar Grátis por 10 Dias"])
 
     with aba_entrar:
@@ -608,7 +617,15 @@ if st.sidebar.button("🚪 Sair / Trocar de Conta"):
     st.session_state["oficina_autenticada"] = None
     st.rerun()
 
-st.title(f"🏍️ Gestão Integrada - {nome_oficina_ativa}")
+st.markdown(f"""
+    <div class="top-banner" style="display:flex; align-items:center; gap:16px;">
+        <div>{get_svg_moto(80)}</div>
+        <div>
+            <span style="background:rgba(239,68,68,0.18); color:#f87171; border:1px solid rgba(239,68,68,0.4); padding:2px 10px; border-radius:999px; font-size:11px; font-weight:700;">OFICINA DE MOTOS</span>
+            <h2 style="margin:4px 0 0 0; color:#f8fafc; font-size:24px;">Gestão Integrada - {nome_oficina_ativa}</h2>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 menu = ["Painel Geral", "Clientes & Motos", "Estoque de Peças", "📋 Ordens de Serviço (OS)", "📜 Histórico de Clientes"]
 escolha = st.sidebar.selectbox("Mapeamento do Sistema", menu)
 
