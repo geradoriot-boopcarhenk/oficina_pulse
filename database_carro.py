@@ -36,6 +36,8 @@ def cadastrar_nova_oficina(nome, usuario, senha, whatsapp_dono=""):
     dados = {"nome_oficina": nome, "usuario": usuario, "whatsapp_dono": whatsapp_dono, "senha": senha_hash, "status_pagamento": "Ativo"}
     st.cache_data.clear()
     res = requests.post(url, headers=HEADERS, json=dados)
+    if res.status_code not in (200, 201):
+        st.error(f"Detalhe Supabase ({res.status_code}): {res.text}")
     return res.status_code in (200, 201)
 
 def obter_status_assinatura(oficina_id):
@@ -81,6 +83,8 @@ def cadastrar_peca_estoque(oficina_id, nome, qtd, custo, venda):
     }
     st.cache_data.clear()
     res = requests.post(url, headers=HEADERS, json=dados)
+    if res.status_code not in (200, 201):
+        st.error(f"Detalhe Supabase ({res.status_code}): {res.text}")
     return res.status_code in (200, 201)
 
 @st.cache_data(ttl=20, show_spinner=False)
@@ -94,6 +98,8 @@ def cadastrar_cliente(nome, telephone, cpf, oficina_id):
     dados = {"nome": nome, "telefone": telephone, "cpf": cpf, "oficina_id": oficina_id}
     st.cache_data.clear()
     res = requests.post(url, headers=HEADERS, json=dados)
+    if res.status_code not in (200, 201):
+        st.error(f"Detalhe Supabase ({res.status_code}): {res.text}")
     return res.status_code in (200, 201)
 
 def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra, oficina_id=None):
@@ -105,6 +111,8 @@ def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra, oficina_id=Non
     }
     st.cache_data.clear()
     res = requests.post(url, headers=HEADERS, json=dados)
+    if res.status_code not in (200, 201):
+        st.error(f"Detalhe Supabase ({res.status_code}): {res.text}")
     return res.status_code in (200, 201)
 
 @st.cache_data(ttl=20, show_spinner=False)
@@ -230,6 +238,8 @@ def cadastrar_lead(nome_oficina, bairro_cidade, whatsapp, observacao=""):
     }
     st.cache_data.clear()
     res = requests.post(url, headers=HEADERS, json=dados)
+    if res.status_code not in (200, 201):
+        st.error(f"Detalhe Supabase ({res.status_code}): {res.text}")
     return res.status_code in (200, 201)
 
 def atualizar_status_lead(lead_id, novo_status):
