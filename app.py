@@ -265,65 +265,114 @@ if "modo_admin" not in st.session_state:
 
 # TELA DE AUTENTICACAO GERAL
 if not st.session_state["oficina_autenticada"] and not st.session_state["modo_admin"]:
-    st.markdown("<h1 style='text-align: center; color: #EA580C;'>🏍️ Oficina Pulse - Portal de Assinantes</h1>", unsafe_allow_html=True)
-    st.write("---")
-    
-    st.markdown(f"""
-        <div class="login-header">
-            {get_svg_moto(86)}<br>
-            <div class="login-badge">PLATAFORMA DE GESTÃO</div>
-            <h1 class="login-title">Acessar Sistema Privado</h1>
-            <p class="login-sub">Pulse SaaS Motos — Ordens de Serviço, Peças e Financeiro</p>
-        </div>
-        """, unsafe_allow_html=True)
-    aba_entrar, aba_teste = st.tabs(["🔑 Entrar no Sistema", "🎁 Testar Grátis por 10 Dias"])
+    col_l, col_c, col_r = st.columns([0.8, 2.2, 0.8])
+    with col_c:
 
-    with aba_entrar:
-        usuario_input = st.text_input("Usuário Administrativo", key="login_user_input")
-        senha_input = st.text_input("Senha Comercial", type="password", key="login_pass_input")
+    
+        st.markdown(f"""
+            <div class="login-header">
+                {get_svg_moto(96)}<br>
+                <div class="login-badge">PLATAFORMA DE GESTÃO AUTOMOTIVA</div>
+                <h1 class="login-title">Pulse Motos Pro</h1>
+                <p class="login-sub">Controle inteligente de ordens de serviço, peças e financeiro</p>
+            </div>
+            """, unsafe_allow_html=True)
+        aba_entrar, aba_teste, aba_planos = st.tabs(["🔐 Entrar na Conta", "🎁 Testar Grátis por 10 Dias", "💎 Planos & Preços"])
+
+        with aba_entrar:
+            usuario_input = st.text_input("Usuário Administrativo", key="login_user_input")
+            senha_input = st.text_input("Senha Comercial", type="password", key="login_pass_input")
         
-        if st.button("Entrar no Painel", use_container_width=True):
-            # ROTA SECRETA DE ADMIN MESTRE INTEGRADA
-            if usuario_input == "admin" and senha_input == "master123":
-                st.session_state["modo_admin"] = True
-                st.success("👑 Painel de Administrador Geral Ativado!")
-                st.rerun()
-            else:
-                oficina = db.autenticar_oficina(usuario_input, senha_input)
-                if oficina:
-                    st.session_state["oficina_autenticada"] = oficina if isinstance(oficina, list) else oficina
-                    st.success("🎉 Bem-vindo ao sistema!")
+            if st.button("Entrar no Painel", use_container_width=True):
+                # ROTA SECRETA DE ADMIN MESTRE INTEGRADA
+                if usuario_input == "admin" and senha_input == "master123":
+                    st.session_state["modo_admin"] = True
+                    st.success("👑 Painel de Administrador Geral Ativado!")
                     st.rerun()
                 else:
-                    st.error("❌ Credenciais incorretas!")
-
-    with aba_teste:
-        st.info("🚀 Crie sua conta agora e teste todas as ferramentas gratuitamente por **10 dias** sem compromisso!")
-        with st.form("form_auto_cadastro_trial", clear_on_submit=True):
-            novo_nome_ofi = st.text_input("Nome da Sua Oficina", placeholder="Ex: Oficina Silva Motos")
-            novo_wa_ofi = st.text_input("WhatsApp do Responsável (com DDD)", placeholder="Ex: 85999999999")
-            novo_user_ofi = st.text_input("Escolha um Usuário de Acesso (sem espaços)", placeholder="Ex: silvamoto")
-            nova_senha_ofi = st.text_input("Crie uma Senha", type="password")
-            conf_senha_ofi = st.text_input("Confirme a Senha", type="password")
-            
-            if st.form_submit_button("🎁 Criar Conta e Começar Teste Grátis", use_container_width=True):
-                u_limpo = novo_user_ofi.strip().lower().replace(" ", "")
-                n_limpo = novo_nome_ofi.strip()
-                if not n_limpo or not u_limpo or not nova_senha_ofi:
-                    st.warning("⚠️ Preencha todos os campos para criar sua conta.")
-                elif u_limpo == "admin":
-                    st.error("❌ Este nome de usuário é reservado.")
-                elif nova_senha_ofi != conf_senha_ofi:
-                    st.error("❌ As senhas digitadas não coincidem.")
-                else:
-                    existentes = db.listar_todas_oficinas() or []
-                    if any(str(o.get("usuario", "")).lower() == u_limpo for o in existentes):
-                        st.error("❌ Esse usuário já está em uso. Escolha outro nome de usuário.")
+                    oficina = db.autenticar_oficina(usuario_input, senha_input)
+                    if oficina:
+                        st.session_state["oficina_autenticada"] = oficina if isinstance(oficina, list) else oficina
+                        st.success("🎉 Bem-vindo ao sistema!")
+                        st.rerun()
                     else:
-                        if db.cadastrar_oficina(n_limpo, u_limpo, nova_senha_ofi, novo_wa_ofi.strip()):
-                            st.success(f"🎉 Conta **{n_limpo}** criada com sucesso! Acesse a aba **🔑 Entrar no Sistema** ao lado com o usuário `{u_limpo}` para começar seus 10 dias grátis.")
+                        st.error("❌ Credenciais incorretas!")
+
+        with aba_teste:
+            st.info("🚀 Crie sua conta agora e teste todas as ferramentas gratuitamente por **10 dias** sem compromisso!")
+            with st.form("form_auto_cadastro_trial", clear_on_submit=True):
+                novo_nome_ofi = st.text_input("Nome da Sua Oficina", placeholder="Ex: Oficina Silva Motos")
+                novo_wa_ofi = st.text_input("WhatsApp do Responsável (com DDD)", placeholder="Ex: 85999999999")
+                novo_user_ofi = st.text_input("Escolha um Usuário de Acesso (sem espaços)", placeholder="Ex: silvamoto")
+                nova_senha_ofi = st.text_input("Crie uma Senha", type="password")
+                conf_senha_ofi = st.text_input("Confirme a Senha", type="password")
+            
+                if st.form_submit_button("🎁 Criar Conta e Começar Teste Grátis", use_container_width=True):
+                    u_limpo = novo_user_ofi.strip().lower().replace(" ", "")
+                    n_limpo = novo_nome_ofi.strip()
+                    if not n_limpo or not u_limpo or not nova_senha_ofi:
+                        st.warning("⚠️ Preencha todos os campos para criar sua conta.")
+                    elif u_limpo == "admin":
+                        st.error("❌ Este nome de usuário é reservado.")
+                    elif nova_senha_ofi != conf_senha_ofi:
+                        st.error("❌ As senhas digitadas não coincidem.")
+                    else:
+                        existentes = db.listar_todas_oficinas() or []
+                        if any(str(o.get("usuario", "")).lower() == u_limpo for o in existentes):
+                            st.error("❌ Esse usuário já está em uso. Escolha outro nome de usuário.")
                         else:
-                            st.error("❌ Erro ao criar conta. Tente novamente em instantes.")
+                            if db.cadastrar_oficina(n_limpo, u_limpo, nova_senha_ofi, novo_wa_ofi.strip()):
+                                st.success(f"🎉 Conta **{n_limpo}** criada com sucesso! Acesse a aba **🔑 Entrar no Sistema** ao lado com o usuário `{u_limpo}` para começar seus 10 dias grátis.")
+                            else:
+                                st.error("❌ Erro ao criar conta. Tente novamente em instantes.")
+
+        with aba_planos:
+            p1, p2, p3 = st.columns(3)
+            with p1:
+                st.markdown("""
+                <div style="background:#161e2e; border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:18px; min-height:270px;">
+                    <span style="color:#94a3b8; font-size:12px; font-weight:700;">PLANO ENTRADA</span>
+                    <h3 style="margin:6px 0; color:#f8fafc;">R$ 89,90<span style="font-size:13px; color:#94a3b8;">/mês</span></h3>
+                    <p style="font-size:13px; color:#cbd5e1;">Ideal para oficinas iniciantes e autônomos.</p>
+                    <ul style="font-size:12.5px; color:#94a3b8; padding-left:16px;">
+                        <li>Ordens de Serviço ilimitadas</li>
+                        <li>Controle de Peças e Estoque</li>
+                        <li>Fluxo de Caixa Mensal</li>
+                    </ul>
+                </div>
+                """, unsafe_allow_html=True)
+                st.link_button("Assinar Básico", "https://wa.me5585992824395?text=Quero%20assinar%20o%20Plano%20Basico%20do%20Pulse%20Motos%20Pro", use_container_width=True)
+
+            with p2:
+                st.markdown("""
+                <div style="background:linear-gradient(180deg, #1f2937 0%, #111827 100%); border:2px solid #ef4444; border-radius:14px; padding:18px; min-height:270px;">
+                    <span style="background:#ef4444; color:#fff; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700;">MAIS ESCOLHIDO</span>
+                    <h3 style="margin:6px 0; color:#f8fafc;">R$ 149,90<span style="font-size:13px; color:#94a3b8;">/mês</span></h3>
+                    <p style="font-size:13px; color:#cbd5e1;">Gestão completa com logomarca e relatórios.</p>
+                    <ul style="font-size:12.5px; color:#e2e8f0; padding-left:16px;">
+                        <li>Tudo do Plano Entrada</li>
+                        <li>Logomarca nas Ordens de Serviço</li>
+                        <li>Suporte Prioritário WhatsApp</li>
+                    </ul>
+                </div>
+                """, unsafe_allow_html=True)
+                st.link_button("🚀 Assinar Pro", "https://wa.me5585992824395?text=Quero%20assinar%20o%20Plano%20Pro%20do%20Pulse%20Motos%20Pro", use_container_width=True, type="primary")
+
+            with p3:
+                st.markdown("""
+                <div style="background:#161e2e; border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:18px; min-height:270px;">
+                    <span style="color:#94a3b8; font-size:12px; font-weight:700;">IMPLANTAÇÃO VIP</span>
+                    <h3 style="margin:6px 0; color:#f8fafc;">R$ 199,00<span style="font-size:13px; color:#94a3b8;"> única</span></h3>
+                    <p style="font-size:13px; color:#cbd5e1;">Configuramos toda a sua oficina no mesmo dia.</p>
+                    <ul style="font-size:12.5px; color:#94a3b8; padding-left:16px;">
+                        <li>Cadastro inicial de peças/clientes</li>
+                        <li>Configuração de logo e dados</li>
+                        <li>Treinamento rápido da equipe</li>
+                    </ul>
+                </div>
+                """, unsafe_allow_html=True)
+                st.link_button("Contratar VIP", "https://wa.me5585992824395?text=Quero%20a%20Implantacao%20VIP%20do%20Pulse%20Motos%20Pro", use_container_width=True)
+
     st.stop()
 
 # ----------------- TELA MESTRE DO ADMINISTRADOR -----------------
