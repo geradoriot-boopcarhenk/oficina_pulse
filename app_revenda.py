@@ -2,7 +2,7 @@ import streamlit as st
 from revenda.admin import render_admin_panel
 from revenda.database import autenticar_usuario, cadastrar_loja_teste
 from revenda.loja import render_loja_panel
-from revenda.ui_theme import aplicar_tema_pro
+from revenda.ui_theme import aplicar_tema_pro, get_svg_auto_moto
 
 st.set_page_config(page_title="Pulse SaaS Veículos", page_icon="🏎️", layout="wide")
 aplicar_tema_pro()
@@ -13,8 +13,9 @@ if "auth" not in st.session_state:
 if st.session_state["auth"] is None:
     col_l, col_c, col_r = st.columns([1, 1.4, 1])
     with col_c:
-        st.markdown("""
+        st.markdown(f"""
         <div class="login-header">
+            {get_svg_auto_moto(96)}<br>
             <div class="login-badge">PLATAFORMA DE GESTÃO AUTOMOTIVA</div>
             <h1 class="login-title">Pulse Veículos Pro</h1>
             <p class="login-sub">Controle inteligente de compra, venda, lucro líquido e garantia em PDF</p>

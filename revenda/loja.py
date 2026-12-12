@@ -9,6 +9,7 @@ from revenda.database import (
     verificar_pagamento_asaas,
 )
 from revenda.pdf_generator import gerar_pdf_garantia_loja
+from revenda.ui_theme import get_svg_auto_moto
 
 def render_loja_panel(loja: dict, perfil: str = "dono"):
     sb = get_supabase()
@@ -32,8 +33,16 @@ def render_loja_panel(loja: dict, perfil: str = "dono"):
         st.stop()
 
     col_top, col_exit = st.columns([5, 1])
-    badge_perfil = "👑 Visão Proprietário" if eh_dono else "🤝 Visão Vendedor"
-    col_top.title(f"🏍️🚗 {loja['nome_loja']} ({badge_perfil})")
+    badge_perfil = "VISÃO PROPRIETÁRIO" if eh_dono else "VISÃO VENDEDOR"
+    col_top.markdown(f"""
+    <div class="top-banner" style="display:flex; align-items:center; gap:16px;">
+        <div>{get_svg_auto_moto(84)}</div>
+        <div>
+            <span style="background:rgba(239,68,68,0.18); color:#f87171; border:1px solid rgba(239,68,68,0.4); padding:2px 10px; border-radius:999px; font-size:11px; font-weight:700;">{badge_perfil}</span>
+            <h2 style="margin:4px 0 0 0; color:#f8fafc; font-size:24px;">{loja['nome_loja']}</h2>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     if col_exit.button("🚪 Sair", use_container_width=True):
         st.session_state.clear()
         st.rerun()

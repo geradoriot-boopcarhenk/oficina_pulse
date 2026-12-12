@@ -89,3 +89,33 @@ def aplicar_tema_pro():
         }
     </style>
     """, unsafe_allow_html=True)
+
+def get_svg_auto_moto(width: int = 64) -> str:
+    return f"""
+    <svg width="{width}" height="{int(width*0.55)}" viewBox="0 0 160 88" fill="none" xmlns="http://w3.org">
+      <defs>
+        <linearGradient id="redGrad" x1="0" y1="0" x2="160" y2="88" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#f87171"/>
+          <stop offset="100%" stop-color="#dc2626"/>
+        </linearGradient>
+        <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="88" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#f8fafc"/>
+          <stop offset="100%" stop-color="#94a3b8"/>
+        </linearGradient>
+      </defs>
+      <!-- Silhueta Esportiva Carro -->
+      <path d="M18 54 L32 34 C36 28 43 25 51 25 L88 25 C96 25 103 29 108 35 L122 48 L142 51 C147 52 150 56 150 61 L150 66 L12 66 L12 60 C12 56 14 54 18 54 Z" fill="url(#metalGrad)" fill-opacity="0.14" stroke="url(#metalGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M38 35 L52 28 L86 28 L99 36 L38 35 Z" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"/>
+      <!-- Linha Dinâmica Vermelha -->
+      <path d="M10 66 L152 66" stroke="url(#redGrad)" stroke-width="3" stroke-linecap="round"/>
+      <!-- Rodas Carro -->
+      <circle cx="40" cy="66" r="11" fill="#0b0e14" stroke="url(#redGrad)" stroke-width="3"/>
+      <circle cx="40" cy="66" r="4" fill="#e2e8f0"/>
+      <circle cx="118" cy="66" r="11" fill="#0b0e14" stroke="url(#redGrad)" stroke-width="3"/>
+      <circle cx="118" cy="66" r="4" fill="#e2e8f0"/>
+      <!-- Destaque Esportivo Moto à Frente -->
+      <path d="M62 56 L76 42 L94 42 L104 53" stroke="url(#redGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="62" cy="66" r="9" fill="#0b0e14" stroke="#f8fafc" stroke-width="2.5"/>
+      <circle cx="105" cy="66" r="9" fill="#0b0e14" stroke="#f8fafc" stroke-width="2.5"/>
+    </svg>
+    """
