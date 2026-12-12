@@ -27,7 +27,7 @@ def autenticar_oficina(usuario, senha):
             return res.json()
     return None
 
-def cadastrar_nova_oficina(nome, usuario, senha):
+def cadastrar_nova_oficina(nome, usuario, senha, whatsapp_dono=""):
     url = f"{SUPABASE_URL}/rest/v1/oficinas"
     # Gera o sal e criptografa a senha antes de mandar para o Supabase
     sal = bcrypt.gensalt()
