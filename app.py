@@ -237,7 +237,7 @@ def _comprimir_logo_bytes(file_bytes):
 import re
 
 st.set_page_config(page_title="Oficina Mecânica de Motos", page_icon="🏍️", layout="wide")
-from revenda.ui_theme import aplicar_tema_pro, get_svg_moto
+from revenda.ui_theme import aplicar_estilo_admin, aplicar_tema_pro, get_svg_moto
 aplicar_tema_pro()
 
 def formatar_cpf(cpf):
@@ -377,8 +377,17 @@ if not st.session_state["oficina_autenticada"] and not st.session_state["modo_ad
 
 # ----------------- TELA MESTRE DO ADMINISTRADOR -----------------
 if st.session_state["modo_admin"]:
-    st.title("👑 Central do Administrador Mestre - Pulse SaaS Motos")
-    st.write("Gerencie os acessos, inadimplências e status de pagamento das oficinas parceiras.")
+    aplicar_estilo_admin()
+    st.markdown(f"""
+    <div class="top-banner" style="display:flex; align-items:center; gap:18px; margin-bottom:20px;">
+        <div>{get_svg_moto(84)}</div>
+        <div>
+            <span style="background:rgba(239,68,68,0.18); color:#f87171; border:1px solid rgba(239,68,68,0.4); padding:3px 12px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:0.5px;">PAINEL ADMINISTRADOR MESTRE</span>
+            <h2 style="margin:6px 0 2px 0; color:#f8fafc; font-size:24px;">Pulse SaaS Motos</h2>
+            <p style="margin:0; color:#94a3b8; font-size:13px;">Gerencie acessos, mensalidades Pix Asaas, logomarcas e prospecção de clientes.</p>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     
     if st.sidebar.button("🚪 Sair do Modo Admin"):
         st.session_state["modo_admin"] = False

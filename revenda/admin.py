@@ -1,3 +1,4 @@
+from revenda.ui_theme import aplicar_estilo_admin, get_svg_auto_moto
 import urllib.parse
 import streamlit as st
 from revenda.database import gerar_hash_senha, get_supabase
@@ -6,8 +7,17 @@ def render_admin_panel():
     sb = get_supabase()
 
     col_top, col_exit = st.columns([5, 1])
-    col_top.title("👑 Central do Administrador Mestre - Pulse SaaS Veículos")
-    col_top.caption("Gerencie as revendas de carros e motos, mensalidades Pix Asaas e prospecção.")
+    aplicar_estilo_admin()
+    st.markdown(f"""
+    <div class="top-banner" style="display:flex; align-items:center; gap:18px; margin-bottom:20px;">
+        <div>{get_svg_auto_moto(84)}</div>
+        <div>
+            <span style="background:rgba(239,68,68,0.18); color:#f87171; border:1px solid rgba(239,68,68,0.4); padding:3px 12px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:0.5px;">PAINEL ADMINISTRADOR MESTRE</span>
+            <h2 style="margin:6px 0 2px 0; color:#f8fafc; font-size:24px;">Pulse SaaS Veículos</h2>
+            <p style="margin:0; color:#94a3b8; font-size:13px;">Gerencie acessos, mensalidades Pix Asaas, logomarcas e prospecção de clientes.</p>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     if col_exit.button("🚪 Sair", use_container_width=True):
         st.session_state.clear()
         st.rerun()

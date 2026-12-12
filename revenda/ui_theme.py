@@ -157,3 +157,22 @@ def get_svg_carro(width: int = 68) -> str:
       <circle cx="116" cy="58" r="4" fill="#e2e8f0"/>
     </svg>
     """
+
+def aplicar_estilo_admin():
+    st.markdown("""
+    <style>
+        /* Cartões de Formulários e Expanders */
+        div[data-testid="stForm"] {
+            background: linear-gradient(180deg, #161e2e 0%, #111827 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        div[data-testid="stExpander"] {
+            background-color: #131a26;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+        }
+    </style>
+    """, unsafe_allow_html=True)
