@@ -9,7 +9,7 @@ st.set_page_config(page_title="Pulse SaaS Veículos", page_icon="🏎️", layou
 aplicar_tema_pro()
 
 # Seu WhatsApp comercial para receber pedidos de planos/setup
-WHATSAPP_COMERCIAL = "5585999999999"
+WHATSAPP_COMERCIAL = "5585988887777"
 
 if "auth" not in st.session_state:
     st.session_state["auth"] = None
@@ -84,7 +84,7 @@ if st.session_state["auth"] is None:
                 </div>
                 """, unsafe_allow_html=True)
                 msg_b = urllib.parse.quote("Olá! Tenho interesse no Plano Entrada (R$ 89,90/mês) do Pulse Veículos Pro.")
-                st.link_button("Assinar Plano Entrada", f"https://wa.me{WHATSAPP_COMERCIAL}?text={msg_b}", use_container_width=True)
+                st.link_button("Assinar Básico", f"https://wa.me{WHATSAPP_COMERCIAL}?text={msg_b}", use_container_width=True)
 
             with p2:
                 st.markdown("""
@@ -101,7 +101,7 @@ if st.session_state["auth"] is None:
                 </div>
                 """, unsafe_allow_html=True)
                 msg_p = urllib.parse.quote("Olá! Quero contratar o Plano Profissional (R$ 149,90/mês) do Pulse Veículos Pro.")
-                st.link_button("🚀 Assinar Profissional", f"https://wa.me{WHATSAPP_COMERCIAL}?text={msg_p}", use_container_width=True, type="primary")
+                st.link_button("🚀 Assinar Pro", f"https://wa.me{WHATSAPP_COMERCIAL}?text={msg_p}", use_container_width=True, type="primary")
 
             with p3:
                 st.markdown("""
@@ -118,7 +118,7 @@ if st.session_state["auth"] is None:
                 </div>
                 """, unsafe_allow_html=True)
                 msg_s = urllib.parse.quote("Olá! Gostaria de contratar a Implantação VIP do Pulse Veículos Pro.")
-                st.link_button("Contratar Implantação", f"https://wa.me{WHATSAPP_COMERCIAL}?text={msg_s}", use_container_width=True)
+                st.link_button("Contratar VIP", f"https://wa.me{WHATSAPP_COMERCIAL}?text={msg_s}", use_container_width=True)
 else:
     role = st.session_state["auth"]["role"]
     dados = st.session_state["auth"]["dados"]
