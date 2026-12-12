@@ -27,15 +27,16 @@ def autenticar_oficina(usuario, senha):
             return res.json()
     return None
 
-def cadastrar_nova_oficina(nome, usuario, senha, whatsapp_dono="", whatsapp_dono=\"\"):
+def cadastrar_nova_oficina(nome, usuario, senha, whatsapp_dono=""):
     url = f"{SUPABASE_URL}/rest/v1/oficinas"
     # Gera o sal e criptografa a senha antes de mandar para o Supabase
     sal = bcrypt.gensalt()
     senha_hash = bcrypt.hashpw(senha.encode('utf-8'), sal).decode('utf-8')
     
     dados = {"nome_oficina": nome, "usuario": usuario, "whatsapp_dono": whatsapp_dono, "senha": senha_hash, "status_pagamento": "Ativo"}
-    res = st.cache_data.clear(); requests.post(url, headers=HEADERS, json=dados)
-    return bool(res.data)
+    st.cache_data.clear()
+    res = requests.post(url, headers=HEADERS, json=dados)
+    return res.status_code in (200, 201)
 
 def obter_status_assinatura(oficina_id):
     url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}&select=status_pagamento"
@@ -78,8 +79,9 @@ def cadastrar_peca_estoque(oficina_id, nome, qtd, custo, venda):
         "preco_custo": float(custo),
         "preco_venda": float(venda)
     }
-    res = st.cache_data.clear(); requests.post(url, headers=HEADERS, json=dados)
-    return bool(res.data)
+    st.cache_data.clear()
+    res = requests.post(url, headers=HEADERS, json=dados)
+    return res.status_code in (200, 201)
 
 @st.cache_data(ttl=20, show_spinner=False)
 def listar_clientes(oficina_id):
@@ -90,8 +92,9 @@ def listar_clientes(oficina_id):
 def cadastrar_cliente(nome, telephone, cpf, oficina_id):
     url = f"{SUPABASE_URL}/rest/v1/clientes"
     dados = {"nome": nome, "telefone": telephone, "cpf": cpf, "oficina_id": oficina_id}
-    res = st.cache_data.clear(); requests.post(url, headers=HEADERS, json=dados)
-    return bool(res.data)
+    st.cache_data.clear()
+    res = requests.post(url, headers=HEADERS, json=dados)
+    return res.status_code in (200, 201)
 
 def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra, oficina_id=None):
     url = f"{SUPABASE_URL}/rest/v1/ordens_servico"
@@ -100,8 +103,9 @@ def criar_ordem_servico(cliente_id, descricao, valor_mao_de_obra, oficina_id=Non
         "descricao_problema": f"{descricao} | Mão de Obra: R$ {valor_mao_de_obra:.2f}",
         "status": "Pendente"
     }
-    res = st.cache_data.clear(); requests.post(url, headers=HEADERS, json=dados)
-    return bool(res.data)
+    st.cache_data.clear()
+    res = requests.post(url, headers=HEADERS, json=dados)
+    return res.status_code in (200, 201)
 
 @st.cache_data(ttl=20, show_spinner=False)
 def listar_ordens_servico():
@@ -224,6 +228,7 @@ def cadastrar_lead(nome_oficina, bairro_cidade, whatsapp, observacao=""):
         "status": "Novo Lead",
         "observacao": observacao
     }
+    st.cache_data.clear()
     res = requests.post(url, headers=HEADERS, json=dados)
     return res.status_code in (200, 201)
 
