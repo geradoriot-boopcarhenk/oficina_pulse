@@ -1,3 +1,21 @@
+import base64
+import io
+
+def _comprimir_logo_loja(arq):
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(arq.getvalue()))
+        if im.mode not in ("RGBA", "RGB"):
+            im = im.convert("RGBA")
+        im.thumbnail((300, 300), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, format="PNG", optimize=True)
+        b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+        return f"data:image/png;base64,{b64}"
+    except Exception:
+        b64 = base64.b64encode(arq.getvalue()).decode("utf-8")
+        return f"data:image/png;base64,{b64}"
+
 from datetime import date
 import pandas as pd
 import streamlit as st
@@ -43,6 +61,17 @@ def render_loja_panel(loja: dict, perfil: str = "dono"):
         </div>
     </div>
     """, unsafe_allow_html=True)
+
+    if eh_dono:
+        with st.expander("🖼️ Personalizar Logomarca da Loja (Sai nos Recibos e Contratos PDF)"):
+            arq_logo_loja = st.file_uploader("Escolha a imagem da sua logomarca (PNG ou JPG)", type=["png", "jpg", "jpeg"], key="up_logo_dono_loja")
+            if arq_logo_loja is not None:
+                if st.button("💾 Salvar Minha Logomarca", key="btn_save_logo_dono", use_container_width=True):
+                    data_uri = _comprimir_logo_loja(arq_logo_loja)
+                    sb.table("revenda_lojas").update({"logo_url": data_uri}).eq("id", loja["id"]).execute()
+                    st.session_state["auth"]["dados"]["logo_url"] = data_uri
+                    st.success("✅ Logomarca da loja atualizada com sucesso!")
+                    st.rerun()
     if col_exit.button("🚪 Sair", use_container_width=True):
         st.session_state.clear()
         st.rerun()

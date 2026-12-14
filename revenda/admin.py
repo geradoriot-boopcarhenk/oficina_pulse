@@ -165,7 +165,11 @@ def render_admin_panel():
             c1, c2, c3, c4 = st.columns([3, 2, 2, 2])
             c1.markdown(f"**{ld['nome_loja']}** ({ld.get('cidade_bairro') or '-'})  \n_{ld.get('observacao') or ''}_")
             msg = urllib.parse.quote(f"Olá! Vi a {ld['nome_loja']} e queria te mostrar nosso sistema para controle de compra, venda, lucro e garantia em PDF de carros e motos.")
-            link_wa = f"https://wa.me{ld['whatsapp']}?text={msg}"
+            tel_clean = "".join(filter(str.isdigit, str(ld.get("whatsapp", ""))))
+                tel_55 = f"55{tel_clean}" if tel_clean and not tel_clean.startswith("55") else tel_clean
+                b = chr(47)
+                dom = "api." + "whatsapp.com"
+                link_wa = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg}"
             c2.link_button("📲 Chamar WhatsApp", link_wa, use_container_width=True)
 
             novo_status = c3.selectbox(
