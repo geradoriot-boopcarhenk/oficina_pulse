@@ -1,3 +1,21 @@
+import base64
+import io
+
+def _arquivo_para_data_uri(arq):
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(arq.getvalue()))
+        if im.mode not in ("RGBA", "RGB"):
+            im = im.convert("RGBA")
+        im.thumbnail((300, 300), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, format="PNG", optimize=True)
+        b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+        return f"data:image/png;base64,{b64}"
+    except Exception:
+        b64 = base64.b64encode(arq.getvalue()).decode("utf-8")
+        return f"data:image/png;base64,{b64}"
+
 from revenda.ui_theme import aplicar_estilo_admin, get_svg_auto_moto
 import urllib.parse
 import streamlit as st
@@ -67,13 +85,14 @@ def render_admin_panel():
             loja_sel_key = st.selectbox("Selecione a Loja", list(opcoes_lojas.keys()), key="sel_logo")
             loja_sel = opcoes_lojas[loja_sel_key]
 
+            arq_logo_revenda = st.file_uploader("Enviar Logomarca do Computador/Celular (PNG ou JPG)", type=["png", "jpg", "jpeg"], key="up_logo_rev")
             nova_logo = st.text_input("URL da Logomarca (PNG/JPG)", value=loja_sel.get("logo_url") or "")
             novo_end = st.text_input("Endereço Completo (sai no PDF)", value=loja_sel.get("endereco") or "")
             novo_cnpj = st.text_input("CNPJ", value=loja_sel.get("cnpj") or "")
 
             if st.button("Salvar Personalização da Loja"):
                 sb.table("revenda_lojas").update({
-                    "logo_url": nova_logo.strip(),
+                    "logo_url": (_arquivo_para_data_uri(arq_logo_revenda) if arq_logo_revenda is not None else nova_logo.strip()),
                     "endereco": novo_end.strip(),
                     "cnpj": novo_cnpj.strip()
                 }).eq("id", loja_sel["id"]).execute()
