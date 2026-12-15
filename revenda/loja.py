@@ -25,6 +25,7 @@ from revenda.database import (
     gerar_hash_senha,
     get_supabase,
     verificar_pagamento_asaas,
+    gerar_pix_asaas_revenda,
 )
 from revenda.pdf_generator import gerar_pdf_garantia_loja
 from revenda.ui_theme import get_svg_auto_moto
@@ -36,16 +37,32 @@ def render_loja_panel(loja: dict, perfil: str = "dono"):
 
     if loja.get("status_acesso") == "Bloqueado":
         st.error(f"🚫 O acesso da loja **{loja['nome_loja']}** está bloqueado por pendência financeira.")
-        st.info(f"Valor da mensalidade: **R$ {loja.get('valor_mensalidade', 99.90):.2f}**.")
+        st.info(f"Valor da mensalidade: **R$ {loja.get('valor_mensalidade', 99.90):.2f}** — Pague via Pix abaixo para liberação imediata.")
+
+        if "pix_revenda_atual" not in st.session_state:
+            with st.spinner("Gerando QR Code Pix no Asaas..."):
+                st.session_state["pix_revenda_atual"] = gerar_pix_asaas_revenda(loja)
+
+        pix_dados = st.session_state.get("pix_revenda_atual")
+        if pix_dados and pix_dados.get("encodedImage"):
+            c_qr, c_copia = st.columns([1, 1.5])
+            c_qr.image(base64.b64decode(pix_dados["encodedImage"]), caption="Escaneie o QR Code Pix", width=230)
+            c_copia.markdown("**Pix Copia e Cola:**")
+            c_copia.code(pix_dados.get("payload", ""), language="text")
+            c_copia.caption("Após efetuar o pagamento no app do seu banco, clique no botão abaixo para liberar na hora.")
+        else:
+            st.warning("⚠️ Não foi possível gerar o QR Code Pix automaticamente agora. Verifique a chave ASAAS_API_KEY nos Secrets.")
+
         col_chk, col_out = st.columns(2)
-        if col_chk.button("🔄 Já paguei o Pix — Verificar Agora", type="primary"):
+        if col_chk.button("✅ Já paguei o Pix — Verificar e Liberar Agora", type="primary", use_container_width=True):
             if verificar_pagamento_asaas(loja):
                 loja["status_acesso"] = "Ativo"
+                st.session_state.pop("pix_revenda_atual", None)
                 st.success("✅ Pagamento confirmado! Liberando acesso...")
                 st.rerun()
             else:
-                st.warning("Pagamento ainda não compensado no Asaas. Tente novamente em instantes.")
-        if col_out.button("Sair"):
+                st.warning("Pagamento ainda não compensado no Asaas. Aguarde alguns segundos e clique novamente.")
+        if col_out.button("Sair", use_container_width=True):
             st.session_state.clear()
             st.rerun()
         st.stop()

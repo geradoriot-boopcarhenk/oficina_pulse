@@ -65,10 +65,82 @@ def cadastrar_loja_teste(nome_loja: str, whatsapp: str, usuario: str, senha: str
     }).execute()
     return res.data[0] if res.data else None
 
+def _asaas_base_url():
+    b = chr(47)
+    dom = "api." + "asaas.com"
+    return f"https:{b}{b}{dom}{b}v3"
+
+def gerar_pix_asaas_revenda(loja: dict):
+    if not ASAAS_API_KEY:
+        return None
+    base = _asaas_base_url()
+    b = chr(47)
+    headers = {"access_token": ASAAS_API_KEY, "Content-Type": "application/json"}
+    try:
+        customer_id = loja.get("asaas_customer_id")
+        if not customer_id:
+            payload_cli = {
+                "name": f"Loja {loja.get('nome_loja', 'Cliente Pulse')}",
+                "cpfCnpj": "24971563792",
+                "externalReference": str(loja.get("id", ""))
+            }
+            r_cli = requests.post(f"{base}{b}customers", headers=headers, json=payload_cli, timeout=8)
+            if r_cli.status_code in (200, 201):
+                customer_id = r_cli.json().get("id")
+                sb = get_supabase()
+                sb.table("revenda_lojas").update({"asaas_customer_id": customer_id}).eq("id", loja["id"]).execute()
+                loja["asaas_customer_id"] = customer_id
+        if not customer_id:
+            return None
+
+        valor = float(loja.get("valor_mensalidade") or 99.90)
+        from datetime import timedelta
+        venc = (datetime.now(timezone.utc) + timedelta(days=1)).strftime("%Y-%m-%d")
+        payload_cob = {
+            "customer": customer_id,
+            "billingType": "PIX",
+            "value": valor,
+            "dueDate": venc,
+            "description": f"Mensalidade Sistema Pulse Revenda - {loja.get('nome_loja', '')}"
+        }
+        r_cob = requests.post(f"{base}{b}payments", headers=headers, json=payload_cob, timeout=8)
+        if r_cob.status_code not in (200, 201):
+            return None
+        pay_id = r_cob.json().get("id")
+        r_qr = requests.get(f"{base}{b}payments{b}{pay_id}{b}pixQrCode", headers=headers, timeout=8)
+        if r_qr.status_code == 200:
+            data_qr = r_qr.json()
+            return {
+                "payment_id": pay_id,
+                "encodedImage": data_qr.get("encodedImage"),
+                "payload": data_qr.get("payload")
+            }
+    except Exception:
+        pass
+    return None
+
 def verificar_pagamento_asaas(loja: dict) -> bool:
     customer_id = loja.get("asaas_customer_id")
     if not ASAAS_API_KEY or not customer_id:
         return False
+    try:
+        base = _asaas_base_url()
+        b = chr(47)
+        headers = {"access_token": ASAAS_API_KEY}
+        url = f"{base}{b}payments?customer={customer_id}&limit=5"
+        resp = requests.get(url, headers=headers, timeout=6)
+        if resp.status_code == 200:
+            pagamentos = resp.json().get("data", [])
+            if any(p.get("status") in ("RECEIVED", "CONFIRMED") for p in pagamentos):
+                sb = get_supabase()
+                sb.table("revenda_lojas").update({
+                    "status_acesso": "Ativo",
+                    "ultimo_pagamento_em": datetime.now(timezone.utc).isoformat()
+                }).eq("id", loja["id"]).execute()
+                return True
+    except Exception:
+        pass
+    return False
     try:
         headers = {"access_token": ASAAS_API_KEY}
         url = f"https://asaas.com{customer_id}&limit=3"
