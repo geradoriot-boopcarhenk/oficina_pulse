@@ -121,6 +121,13 @@ def render_admin_panel():
             col_u.markdown(f"👤 `{l['usuario_acesso']}`")
             ativo = l["status_acesso"] == "Ativo"
             col_s.markdown("🟢 **Ativo**" if ativo else "🔴 **Bloqueado**")
+            if l.get("usuario_acesso") != "demo":
+                if col_b.button("🗑️ Excluir", key=f"del_loja_{l['id']}"):
+                    try:
+                        sb.table("revenda_lojas").delete().eq("id", l["id"]).execute()
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Erro ao excluir: {e}")
 
             if ativo:
                 if col_b.button("🔴 Bloquear Acesso", key=f"blk_{l['id']}", use_container_width=True):
