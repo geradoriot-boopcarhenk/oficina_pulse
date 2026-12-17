@@ -259,3 +259,12 @@ def excluir_lead(lead_id):
     url = f"{SUPABASE_URL}/rest/v1/leads_prospeccao?id=eq.{lead_id}"
     res = requests.delete(url, headers=HEADERS)
     return res.status_code in (200, 204)
+
+
+def excluir_oficina(oficina_id):
+    url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
+    st.cache_data.clear()
+    res = requests.delete(url, headers=HEADERS)
+    if res.status_code in (200, 204):
+        return True, ""
+    return False, f"{res.status_code} {res.text}"

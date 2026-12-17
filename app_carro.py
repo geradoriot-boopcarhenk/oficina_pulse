@@ -455,6 +455,13 @@ if st.session_state["modo_admin"]:
                 wa_link_dono = f"https://wa.me{wa_dono}" if not wa_dono.startswith("55") else f"https://wa.me{wa_dono}"
                 col_user.markdown(f"[📲 WhatsApp]({wa_link_dono})")
             val_ativo = ofi.get('ativo')
+            if ofi.get("usuario") != "demo":
+                if col_acao.button("🗑️ Excluir", key=f"del_{ofi['id']}"):
+                    ok_del, erro_del = db.excluir_oficina(ofi['id'])
+                    if ok_del:
+                        st.rerun()
+                    else:
+                        st.error(f"Erro ao excluir: {erro_del}")
             if val_ativo is True:
                 col_status.markdown("🟢 **Ativo**")
                 if col_acao.button("🔴 Bloquear Acesso", key=f"bloq_{ofi['id']}"):
