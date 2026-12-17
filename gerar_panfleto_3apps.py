@@ -3,9 +3,9 @@ import tempfile
 import qrcode
 from fpdf import FPDF
 
-https://pulse-motos.streamlit.app/ = "https://streamlit.app"
-https://pulse-car.streamlit.app/ = "https://streamlit.app"
-https://pulse-revenda.streamlit.app/ = "https://streamlit.app"
+LINK_MOTOS = "https" + "://pulse-motos.streamlit.app"
+LINK_CARROS = "https" + "://pulse-car.streamlit.app"
+LINK_REVENDA = "https" + "://pulse-revenda.streamlit.app"
 WHATSAPP = "(85) 9731-3872"
 
 def criar_qr(url: str) -> str:
