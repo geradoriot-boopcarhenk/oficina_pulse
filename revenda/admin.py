@@ -200,8 +200,13 @@ def render_admin_panel():
                 label_visibility="collapsed"
             )
             if novo_status != st_atual:
-                sb.table("revenda_crm_leads").update({"status_funil": novo_status}).eq("id", ld["id"]).execute()
-                st.rerun()
+                mapa_inv = {v: k for k, v in mapa_legado.items()}
+                val_db = mapa_inv.get(novo_status, "Em Contato")
+                try:
+                    sb.table("revenda_crm_leads").update({"status_funil": val_db}).eq("id", ld["id"]).execute()
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Erro ao atualizar status: {e}")
 
             if c4.button("🗑️", key=f"del_ld_{ld['id']}", help="Remover lead"):
                 sb.table("revenda_crm_leads").delete().eq("id", ld["id"]).execute()
