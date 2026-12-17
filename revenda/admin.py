@@ -161,30 +161,41 @@ def render_admin_panel():
         leads = leads_res.data
         st.caption(f"Total de leads mapeados: {len(leads)}")
 
+        opcoes_funil = ["Novo Lead", "1️⃣ Abordado", "💬 Respondeu", "🎁 Em Teste 10d", "✅ Assinante", "❌ Sem Interesse"]
+        mapa_legado = {"Novo": "Novo Lead", "Em Contato": "1️⃣ Abordado", "Teste Grátis": "🎁 Em Teste 10d", "Fechado": "✅ Assinante", "Perdido": "❌ Sem Interesse"}
+
         for ld in leads:
-            c1, c2, c3, c4 = st.columns([3, 2, 2, 2])
-            c1.markdown(f"**{ld['nome_loja']}** ({ld.get('cidade_bairro') or '-'})  \n_{ld.get('observacao') or ''}_")
+            c1, c2, c3, c4 = st.columns([2, 1.5, 1.5, 1.2])
+            c1.markdown(f"**{ld['nome_loja']}**  \\n📍 {ld.get('cidade_bairro') or 'N/I'}")
             tel_clean = "".join(filter(str.isdigit, str(ld.get("whatsapp", ""))))
-            tel_55 = f"55{tel_clean}" if tel_clean and not tel_clean.startswith("55") else tel_clean
-            b = chr(47)
-            dom = "api." + "whatsapp.com"
-            msg_1 = urllib.parse.quote(f"Olá! Gostaria de falar com o responsável ou dono da {ld['nome_loja']} sobre uma parceria local aqui de Fortaleza/região. Pode encaminhar para ele, por favor?")
-            msg_2 = urllib.parse.quote(f"Olá! Criei o Sistema Pulse para lojas de veículos (controle de compra, despesas, lucro líquido real e garantia em PDF com a logo da {ld['nome_loja']}). Liberei 10 dias grátis sem compromisso: https:{b}{b}pulse-revenda.streamlit.app")
-            lk1 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_1}"
-            lk2 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_2}"
-            c2.markdown(f"[1️⃣ Quebra-Gelo]({lk1}) | [2️⃣ Link Teste]({lk2})")
+            if tel_clean:
+                tel_55 = f"55{tel_clean}" if not tel_clean.startswith("55") else tel_clean
+                b = chr(47)
+                dom = "api." + "whatsapp.com"
+                msg_1 = urllib.parse.quote(f"Olá! Gostaria de falar com o responsável ou dono da {ld['nome_loja']} sobre uma parceria local aqui de Fortaleza/região. Pode encaminhar para ele, por favor?")
+                msg_2 = urllib.parse.quote(f"Olá! Criei o Sistema Pulse para lojas de veículos (controle de compra, despesas, lucro líquido real e garantia em PDF com a logo da {ld['nome_loja']}). Liberei 10 dias grátis sem compromisso: https:{b}{b}pulse-revenda.streamlit.app")
+                lk1 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_1}"
+                lk2 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_2}"
+                c2.markdown(f"[1️⃣ Quebra-Gelo]({lk1}) | [2️⃣ Link Teste]({lk2})")
+            else:
+                c2.write("Sem WhatsApp")
+
+            st_bruto = ld.get("status_funil") or "Novo Lead"
+            st_atual = mapa_legado.get(st_bruto, st_bruto)
+            if st_atual not in opcoes_funil:
+                st_atual = "Novo Lead"
 
             novo_status = c3.selectbox(
                 "Status",
-                ["Novo", "Em Contato", "Teste Grátis", "Fechado", "Perdido"],
-                index=["Novo", "Em Contato", "Teste Grátis", "Fechado", "Perdido"].index(ld.get("status_funil", "Novo")),
+                opcoes_funil,
+                index=opcoes_funil.index(st_atual),
                 key=f"st_{ld['id']}",
                 label_visibility="collapsed"
             )
-            if novo_status != ld.get("status_funil"):
+            if novo_status != st_atual:
                 sb.table("revenda_crm_leads").update({"status_funil": novo_status}).eq("id", ld["id"]).execute()
                 st.rerun()
 
-            if c4.button("🗑️ Remover", key=f"del_ld_{ld['id']}", use_container_width=True):
+            if c4.button("🗑️", key=f"del_ld_{ld['id']}", help="Remover lead"):
                 sb.table("revenda_crm_leads").delete().eq("id", ld["id"]).execute()
                 st.rerun()
