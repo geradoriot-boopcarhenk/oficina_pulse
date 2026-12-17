@@ -179,7 +179,7 @@ def render_admin_panel():
                 tel_55 = f"55{tel_clean}" if not tel_clean.startswith("55") else tel_clean
                 b = chr(47)
                 dom = "api." + "whatsapp.com"
-                msg_1 = urllib.parse.quote(f"Olá! Gostaria de falar com o responsável ou dono da {ld['nome_loja']} sobre uma parceria local aqui de Fortaleza/região. Pode encaminhar para ele, por favor?")
+                msg_1 = urllib.parse.quote(f"Olá! Sou criador de um sistema de gestão para lojas e oficinas de motos aqui de Fortaleza/região e liberei um teste gratuito para a {ld['nome_loja']}. Pode encaminhar para o responsável, por favor?")
                 msg_2 = urllib.parse.quote(f"Olá! Criei o Sistema Pulse para lojas de veículos (controle de compra, despesas, lucro líquido real e garantia em PDF com a logo da {ld['nome_loja']}). Liberei 10 dias grátis sem compromisso: https:{b}{b}pulse-revenda.streamlit.app")
                 lk1 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_1}"
                 lk2 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_2}"
