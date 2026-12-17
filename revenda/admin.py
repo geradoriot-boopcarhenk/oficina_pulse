@@ -164,13 +164,15 @@ def render_admin_panel():
         for ld in leads:
             c1, c2, c3, c4 = st.columns([3, 2, 2, 2])
             c1.markdown(f"**{ld['nome_loja']}** ({ld.get('cidade_bairro') or '-'})  \n_{ld.get('observacao') or ''}_")
-            msg = urllib.parse.quote(f"Olá! Vi a {ld['nome_loja']} e queria te mostrar nosso sistema para controle de compra, venda, lucro e garantia em PDF de carros e motos.")
             tel_clean = "".join(filter(str.isdigit, str(ld.get("whatsapp", ""))))
-            tel_55 = f"55{tel_clean}" if tel_clean and not tel_clean.startswith("55") else tel_clean
-            b = chr(47)
-            dom = "api." + "whatsapp.com"
-            link_wa = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg}"
-            c2.link_button("📲 Chamar WhatsApp", link_wa, use_container_width=True)
+                tel_55 = f"55{tel_clean}" if tel_clean and not tel_clean.startswith("55") else tel_clean
+                b = chr(47)
+                dom = "api." + "whatsapp.com"
+                msg_1 = urllib.parse.quote(f"Olá! Gostaria de falar com o responsável ou dono da {ld['nome_loja']} sobre uma parceria local aqui de Fortaleza/região. Pode encaminhar para ele, por favor?")
+                msg_2 = urllib.parse.quote(f"Olá! Criei o Sistema Pulse para lojas de veículos (controle de compra, despesas, lucro líquido real e garantia em PDF com a logo da {ld['nome_loja']}). Liberei 10 dias grátis sem compromisso: https:{b}{b}pulse-revenda.streamlit.app")
+                lk1 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_1}"
+                lk2 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_2}"
+                c2.markdown(f"[1️⃣ Quebra-Gelo]({lk1}) | [2️⃣ Link Teste]({lk2})")
 
             novo_status = c3.selectbox(
                 "Status",
