@@ -180,7 +180,7 @@ def render_admin_panel():
                 b = chr(47)
                 dom = "api." + "whatsapp.com"
                 msg_1 = urllib.parse.quote(f"Olá! Sou criador de um sistema de gestão para lojas e oficinas de motos aqui de Fortaleza/região e liberei um teste gratuito para a {ld['nome_loja']}. Pode encaminhar para o responsável, por favor?")
-                msg_2 = urllib.parse.quote(f"Olá! Criei o Sistema Pulse para lojas de veículos (controle de compra, despesas, lucro líquido real e garantia em PDF com a logo da {ld['nome_loja']}). Liberei 10 dias grátis sem compromisso: https:{b}{b}pulse-revenda.streamlit.app")
+                msg_2 = urllib.parse.quote(f"Muito obrigado pela atenção! Segue o resumo para encaminhar ao responsável pela {ld['nome_loja']}:\n\n📌 *Sistema Pulse — Gestão para Revenda de Veículos*\nDesenvolvido aqui em Fortaleza para substituir planilhas e controles manuais de lojas de motos e carros:\n\n✅ Controle de compra, despesas de preparação por veículo e lucro líquido real de cada venda\n✅ Acesso separado para o Proprietário (vê o lucro) e Vendedores (veem só estoque e preço)\n✅ Termo de Garantia de 3 Meses e recibos em PDF já com a logomarca da {ld['nome_loja']}\n\n🎁 *Teste Grátis por 10 Dias (sem compromisso):* https://pulse-revenda.streamlit.app\n\n📲 *Contato direto (WhatsApp):* (85) 9731-3872 — Henrique\n\nVou deixar também um vídeo rápido logo abaixo mostrando como funciona na prática!")
                 lk1 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_1}"
                 lk2 = f"https:{b}{b}{dom}{b}send?phone={tel_55}&text={msg_2}"
                 c2.markdown(f"[1️⃣ Quebra-Gelo]({lk1}) | [2️⃣ Link Teste]({lk2})")

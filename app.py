@@ -533,7 +533,7 @@ if st.session_state["modo_admin"]:
                 if tel_ld:
                     tel_full = f"55{tel_ld}" if not tel_ld.startswith("55") else tel_ld
                     msg_1 = f"Olá, tudo bem? Aqui é o Henrique! Vi a {ld.get('nome_oficina')} no Google Maps. Vocês ainda controlam as ordens de serviço das motos no papel ou já usam algum sistema no celular?"
-                    msg_2 = f"Show! Criei um sistema simples que roda no celular e gera OS em PDF com sua logo. Liberei 10 dias grátis para você testar sem compromisso: https://pulse-motos.streamlit.app"
+                    msg_2 = f"Muito obrigado pela atenção! Segue o resumo para encaminhar ao responsável pela {ld.get('nome_oficina', 'oficina')}:\n\n📌 *Pulse Motos — Gestão Simples para Oficinas*\nDesenvolvido aqui em Fortaleza para acabar com caderno e talão de papel, rodando direto no celular ou computador sem precisar instalar nada:\n\n✅ Cadastro rápido de clientes, motos e placas com histórico completo\n✅ Controle de estoque de peças com baixa automática\n✅ Ordem de Serviço numerada e recibo em PDF já com a logomarca da {ld.get('nome_oficina', 'sua oficina')}\n✅ Envio do resumo da OS direto no WhatsApp do cliente com 1 toque\n\n🎁 *Teste Grátis por 10 Dias (sem compromisso):* https://pulse-motos.streamlit.app\n\n📲 *Contato direto (WhatsApp):* (85) 9731-3872 — Henrique\n\nVou deixar também um vídeo rápido logo abaixo mostrando como funciona na prática!"
                     b = chr(47)
                     dominio_wa = "api." + "whatsapp.com"
                     lk1 = f"https:{b}{b}{dominio_wa}{b}send?phone={tel_full}&text={urllib.parse.quote(msg_1)}"
