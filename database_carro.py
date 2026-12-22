@@ -193,16 +193,17 @@ def excluir_cliente(cliente_id):
     res = st.cache_data.clear(); requests.delete(url, headers=HEADERS)
     return res.status_code in (200, 204)
 
-def alterar_status_oficina(oficina_id, novo_ativo):
-    url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
-    res = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={"ativo": bool(novo_ativo)})
-    if res.status_code in (200, 204):
-        return True, ""
-    status_str = "Ativo" if novo_ativo else "Bloqueado"
-    res2 = st.cache_data.clear(); requests.patch(url, headers=HEADERS, json={"status_assinatura": status_str})
-    if res2.status_code in (200, 204):
-        return True, ""
-    return False, f"({res.status_code}) {res.text} | ({res2.status_code}) {res2.text}"
+def alterar_status_oficina(oficina_id, novo_status):
+    st.cache_data.clear()
+    try:
+        url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
+        res = requests.patch(url, headers=HEADERS, json={"ativo": bool(novo_status)})
+        if res.status_code in (200, 204):
+            return True, ""
+        return False, f"Erro HTTP {res.status_code}: {res.text}"
+    except Exception as e:
+        return False, str(e)
+
 
 def salvar_payment_id_oficina(oficina_id, payment_id):
     url = f"{SUPABASE_URL}/rest/v1/oficinas?id=eq.{oficina_id}"
